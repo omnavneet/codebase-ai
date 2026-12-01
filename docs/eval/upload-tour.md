@@ -18,6 +18,21 @@ Randomly assign people unfamiliar with the app and this codebase to the tour or 
 
 Read this task to each participant. “Find the source declaration where an uploaded ZIP's index becomes available to search. Show the line that makes it available.” Start timing after reading the task. Score completion when the participant identifies `IndexingJobStateService.publish` and the assignment of the active generation. End incomplete attempts after 180 seconds.
 
+Run the recorder from the repository root. For a new pilot, `prepare` creates ten anonymous assignments in run order, five per group. Enter the revision of the application build used in the sessions. Keep the assignment file with the facilitator and record sessions one at a time.
+
+```powershell
+python -m eval.upload_tour_study prepare eval/.cache/upload-tour-pilot/observations.json 974a4cd
+Get-Content eval/.cache/upload-tour-pilot/observations.json
+```
+
+After each timed session, use the assigned participant ID and enter the observed completion time in seconds or `timeout`. Replace the placeholders with the observed values.
+
+```powershell
+python -m eval.upload_tour_study record eval/.cache/upload-tour-pilot/observations.json PARTICIPANT_ID ELAPSED_SECONDS
+python -m eval.upload_tour_study record eval/.cache/upload-tour-pilot/observations.json PARTICIPANT_ID timeout
+python -m eval.upload_tour_study summary eval/.cache/upload-tour-pilot/observations.json
+```
+
 Report each group's size, completion rate across all attempts, median time among completed attempts, and timeout count. Report the median as unavailable if nobody completes. Record the application revision and fixture revision with the results.
 
 | Group | Size | Completion rate | Median completion time | Timeouts |
