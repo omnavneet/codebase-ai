@@ -31,6 +31,7 @@ class ChatTurnServiceTest {
     @Mock ConversationRepository conversations;
     @Mock ChatMessageRepository messages;
     @Mock JdbcTemplate jdbc;
+    @Mock ProjectService projectService;
     ChatTurnService service;
     UUID projectId = UUID.randomUUID();
     UUID userId = UUID.randomUUID();
@@ -39,7 +40,7 @@ class ChatTurnServiceTest {
 
     @BeforeEach
     void setup() {
-        service = new ChatTurnService(projects, conversations, messages, jdbc);
+        service = new ChatTurnService(projects, conversations, messages, jdbc, projectService);
         Project project = new Project();
         project.setId(projectId);
         project.setUserId(userId);
@@ -129,7 +130,7 @@ class ChatTurnServiceTest {
     void staleCompletionCannotReplaceAnswer() {
         UUID requestId = UUID.randomUUID();
         ChatTurnService.Turn turn = new ChatTurnService.Turn(requestId, UUID.randomUUID(), conversationId,
-                UUID.randomUUID(), false, null, null);
+                UUID.randomUUID(), false, null, null, null);
         when(conversations.findById(conversationId)).thenReturn(Optional.of(conversation));
         when(jdbc.queryForList(anyString(), eq(requestId))).thenReturn(List.of(Map.of(
                 "status", "running", "attempt_id", UUID.randomUUID())));

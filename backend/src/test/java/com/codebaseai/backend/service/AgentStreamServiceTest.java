@@ -42,8 +42,8 @@ class AgentStreamServiceTest {
         var projects = mock(ProjectRepository.class);
         var ai = mock(AiServiceClient.class);
         var turns = mock(ChatTurnService.class);
-        var accepted = new ChatTurnService.Turn(requestId, attemptId, conversationId, userMessageId, false, null, null);
-        var completed = new ChatTurnService.Turn(requestId, attemptId, conversationId, userMessageId, false, result, UUID.randomUUID());
+        var accepted = new ChatTurnService.Turn(requestId, attemptId, conversationId, userMessageId, false, null, null, null);
+        var completed = new ChatTurnService.Turn(requestId, attemptId, conversationId, userMessageId, false, result, UUID.randomUUID(), null);
         when(projects.findById(projectId)).thenReturn(Optional.of(project));
         when(turns.accept(projectId, userId, conversationId, requestId, null, "deep", question, false))
                 .thenReturn(accepted, completed);

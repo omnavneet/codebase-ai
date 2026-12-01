@@ -3,6 +3,7 @@ package com.codebaseai.backend.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.codebaseai.backend.model.ChatAttachment;
 import com.codebaseai.backend.model.ChatMessage;
 import com.codebaseai.backend.model.Conversation;
 import com.codebaseai.backend.model.Project;
@@ -28,15 +30,22 @@ public class ChatTurnService {
     private final ConversationRepository conversations;
     private final ChatMessageRepository messages;
     private final JdbcTemplate jdbc;
+    private final ProjectService projectService;
 
     public record Turn(UUID requestId, UUID attemptId, UUID conversationId, UUID userMessageId,
-                       boolean regenerate, String resultData, UUID assistantMessageId) {
+                       boolean regenerate, String resultData, UUID assistantMessageId, ProjectService.ChatSource source) {
         public boolean completed() { return resultData != null; }
     }
 
     @Transactional
     public Turn accept(UUID projectId, UUID userId, UUID conversationId, UUID requestedId,
                        UUID replyToId, String mode, String question, boolean regenerate) {
+        return accept(projectId, userId, conversationId, requestedId, replyToId, mode, question, regenerate, null);
+    }
+
+    @Transactional
+    public Turn accept(UUID projectId, UUID userId, UUID conversationId, UUID requestedId,
+                       UUID replyToId, String mode, String question, boolean regenerate, ChatAttachment attachment) {
         Project project = projects.findById(projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
         if (!project.getUserId().equals(userId)) {
@@ -72,9 +81,13 @@ public class ChatTurnService {
                     || (replyToId != null && !replyToId.equals(storedUserId))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Request ID belongs to another turn");
             }
+            ChatAttachment storedAttachment = messages.findById(storedUserId).map(ChatMessage::getAttachment).orElse(null);
+            if ((!regenerate || attachment != null) && !Objects.equals(attachment, storedAttachment)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Request ID belongs to another turn");
+            }
             if ("complete".equals(run.get("status"))) {
                 return new Turn(requestId, (UUID) run.get("attempt_id"), conversationId, storedUserId,
-                        regenerate, (String) run.get("result_data"), (UUID) run.get("assistant_message_id"));
+                        regenerate, (String) run.get("result_data"), (UUID) run.get("assistant_message_id"), null);
             }
             LocalDateTime started = ((java.sql.Timestamp) run.get("started_at")).toLocalDateTime();
             if ("running".equals(run.get("status")) && started.isAfter(LocalDateTime.now().minusMinutes(10))) {
@@ -97,10 +110,11 @@ public class ChatTurnService {
             if (running != null && running > 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Another request is running in this conversation");
             }
+            ProjectService.ChatSource source = resolveSource(project, mode, storedAttachment, text);
             UUID attempt = UUID.randomUUID();
             jdbc.update("UPDATE chat_runs SET status = 'running', attempt_id = ?, started_at = ? WHERE request_id = ?",
                     attempt, LocalDateTime.now(), requestId);
-            return new Turn(requestId, attempt, conversationId, storedUserId, regenerate, null, null);
+            return new Turn(requestId, attempt, conversationId, storedUserId, regenerate, null, null, source);
         }
         Integer active = jdbc.queryForObject("SELECT count(*) FROM chat_runs WHERE conversation_id = ? AND status = 'running'",
                 Integer.class, conversationId);
@@ -109,7 +123,7 @@ public class ChatTurnService {
         }
         List<ChatMessage> history = messages.findByConversationIdOrderByCreatedAtAsc(conversationId);
         ChatMessage userMessage;
-        if (regenerate || replyToId != null) {
+        if (regenerate) {
             int lastUser = -1;
             for (int i = history.size() - 1; i >= 0; i--) {
                 if ("user".equals(history.get(i).getRole())) { lastUser = i; break; }
@@ -119,12 +133,19 @@ public class ChatTurnService {
             if ((replyToId != null && !replyToId.equals(userMessage.getId())) || !text.equals(userMessage.getContent())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Regeneration must target the latest question");
             }
-            regenerate = true;
+            if (attachment != null && !attachment.equals(userMessage.getAttachment())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Regeneration must use the original selected lines");
+            }
+            attachment = userMessage.getAttachment();
         } else {
             userMessage = new ChatMessage();
             userMessage.setConversationId(conversationId);
             userMessage.setRole("user");
             userMessage.setContent(text);
+            userMessage.setAttachment(attachment);
+        }
+        ProjectService.ChatSource source = resolveSource(project, mode, attachment, text);
+        if (!regenerate) {
             userMessage = messages.saveAndFlush(userMessage);
             if (conversation.getTitle() == null || conversation.getTitle().isBlank() || "New Chat".equals(conversation.getTitle())) {
                 String firstLine = text.lines().findFirst().orElse(text).trim();
@@ -142,7 +163,15 @@ public class ChatTurnService {
         UUID attempt = UUID.randomUUID();
         jdbc.update("INSERT INTO chat_runs(request_id, conversation_id, user_message_id, mode, question, regenerate, status, attempt_id, started_at) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?)",
                 requestId, conversationId, userMessage.getId(), mode, text, regenerate, attempt, LocalDateTime.now());
-        return new Turn(requestId, attempt, conversationId, userMessage.getId(), regenerate, null, null);
+        return new Turn(requestId, attempt, conversationId, userMessage.getId(), regenerate, null, null, source);
+    }
+
+    private ProjectService.ChatSource resolveSource(Project project, String mode, ChatAttachment attachment, String question) {
+        if (attachment == null) return null;
+        if (!"chat".equals(mode)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected lines require standard Chat");
+        }
+        return projectService.readChatSource(project, attachment, question.length());
     }
 
     @Transactional

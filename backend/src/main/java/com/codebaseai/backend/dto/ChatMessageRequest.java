@@ -1,5 +1,7 @@
 package com.codebaseai.backend.dto;
 
+import com.codebaseai.backend.model.ChatAttachment;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -28,4 +30,5 @@ public class ChatMessageRequest {
 
     private UUID requestId;
     private UUID replyToMessageId;
+    private ChatAttachment attachment;
 }

@@ -21,7 +21,7 @@ class ChatService:
     def _build_prompt(self, question: str, context: List[Dict[str, Any]], instructions: str = None) -> str:
         """Build the RAG prompt shared by the sync and streaming paths."""
         context_str = "\n\n".join([
-            f"File: {ctx['file_path']}\n"
+            f"{'Selected lines from file' if ctx.get('selected') else 'File'}: {ctx['file_path']}\n"
             f"Lines: {ctx['start_line']}-{ctx['end_line']}\n"
             f"Code:\n{ctx['content']}"
             for ctx in context

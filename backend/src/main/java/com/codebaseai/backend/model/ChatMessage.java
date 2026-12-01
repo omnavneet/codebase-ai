@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -41,6 +42,9 @@ public class ChatMessage {
 
     @Column(name = "run_metadata", columnDefinition = "TEXT")
     private String runMetadata;
+
+    @Embedded
+    private ChatAttachment attachment;
     
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

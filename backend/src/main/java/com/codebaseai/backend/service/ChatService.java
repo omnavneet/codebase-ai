@@ -26,6 +26,7 @@ import reactor.core.scheduler.Schedulers;
 
 import com.codebaseai.backend.dto.ChatMessageResponse;
 import com.codebaseai.backend.config.AppProperties;
+import com.codebaseai.backend.model.ChatAttachment;
 import com.codebaseai.backend.model.ChatMessage;
 import com.codebaseai.backend.model.CodeChunk;
 import com.codebaseai.backend.model.Conversation;
@@ -120,6 +121,13 @@ public class ChatService {
             UUID projectId, UUID userId, String question,
             boolean persistUserMessage, boolean regenerate,
             UUID conversationId) {
+        return prepareChat(projectId, userId, question, persistUserMessage, regenerate, conversationId, null);
+    }
+
+    private PreparedChat prepareChat(
+            UUID projectId, UUID userId, String question,
+            boolean persistUserMessage, boolean regenerate,
+            UUID conversationId, ProjectService.ChatSource source) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
         if (!project.getUserId().equals(userId)) {
@@ -205,8 +213,9 @@ public class ChatService {
         );
         List<Double> questionEmbedding = questionEmbeddings.get(0);
         String embeddingString = Arrays.toString(questionEmbedding.toArray());
+        UUID generationId = source == null ? project.getActiveGenerationId() : source.generationId();
         List<CodeChunk> similarChunks = codeChunkRepository.findSimilarChunks(
-            projectId, project.getActiveGenerationId(), embeddingString, properties.getRetrieval().getChatTopK());
+            projectId, generationId, embeddingString, properties.getRetrieval().getChatTopK());
         List<Map<String, Object>> context = similarChunks.stream()
                 .map(chunk -> {
                     Map<String, Object> ctx = new HashMap<>();
@@ -222,6 +231,7 @@ public class ChatService {
                     return ctx;
                 })
                 .collect(Collectors.toList());
+        if (source != null) context.add(0, source.context());
 
         if (persistUserMessage) {
             conversation.setUpdatedAt(LocalDateTime.now());
@@ -270,16 +280,16 @@ public class ChatService {
 
     /** Accept the question in a short transaction before making provider calls. */
     public PreparedChat prepareDurableChat(UUID projectId, UUID userId, String question,
-            UUID conversationId, UUID requestId, UUID replyToMessageId, boolean regenerate) {
+            UUID conversationId, UUID requestId, UUID replyToMessageId, boolean regenerate, ChatAttachment attachment) {
         ChatTurnService.Turn turn = turns.accept(projectId, userId, conversationId, requestId,
-                replyToMessageId, "chat", question, regenerate);
+                replyToMessageId, "chat", question, regenerate, attachment);
         if (turn.completed()) {
             return new PreparedChat(turn.conversationId(), projectId, question, List.of(), List.of(),
                     turn.regenerate(), 0, null, turn);
         }
         try {
             PreparedChat prepared = prepareChat(projectId, userId, question, false,
-                    turn.regenerate(), turn.conversationId());
+                    turn.regenerate(), turn.conversationId(), turn.source());
             return new PreparedChat(prepared.conversationId(), projectId, prepared.question(),
                     prepared.context(), prepared.history(), prepared.regenerate(), prepared.usedChars(),
                     prepared.chatInstructions(), turn);
@@ -290,9 +300,9 @@ public class ChatService {
     }
 
     public ChatMessageResponse sendDurableMessage(UUID projectId, UUID userId, String question,
-            UUID conversationId, UUID requestId, UUID replyToMessageId, boolean regenerate) {
+            UUID conversationId, UUID requestId, UUID replyToMessageId, boolean regenerate, ChatAttachment attachment) {
         PreparedChat prepared = prepareDurableChat(projectId, userId, question, conversationId,
-                requestId, replyToMessageId, regenerate);
+                requestId, replyToMessageId, regenerate, attachment);
         ChatTurnService.Turn turn = prepared.turn();
         try {
             if (turn.completed()) return objectMapper.readValue(turn.resultData(), ChatMessageResponse.class);

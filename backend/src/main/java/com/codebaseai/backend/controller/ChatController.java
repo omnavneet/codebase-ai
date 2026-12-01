@@ -46,7 +46,7 @@ public class ChatController {
         UUID userId = getCurrentUserId();
         return ResponseEntity.ok(chatService.sendDurableMessage(projectId, userId, request.getContent(),
                 conversationId, request.getRequestId(), request.getReplyToMessageId(),
-                request.isRegenerate() || userMessagePersisted));
+                request.isRegenerate() || userMessagePersisted, request.getAttachment()));
     }
 
     /**
@@ -66,7 +66,7 @@ public class ChatController {
 
         ChatService.PreparedChat prepared = chatService.prepareDurableChat(projectId, userId, request.getContent(),
                 conversationId, request.getRequestId(), request.getReplyToMessageId(),
-                request.isRegenerate() || userMessagePersisted);
+                request.isRegenerate() || userMessagePersisted, request.getAttachment());
 
         SseEmitter emitter = new SseEmitter(properties.getChat().getStreamTimeoutMs());
         chatService.streamMessage(prepared, emitter);

@@ -23,6 +23,7 @@ import com.codebaseai.backend.dto.UploadTourResponse;
 import com.codebaseai.backend.dto.FileComparisonResponse;
 import com.codebaseai.backend.dto.FileComparisonResponse.FileComparison;
 import com.codebaseai.backend.dto.FileComparisonResponse.Status;
+import com.codebaseai.backend.model.ChatAttachment;
 import com.codebaseai.backend.model.CodeChunk;
 import com.codebaseai.backend.model.Project;
 import com.codebaseai.backend.model.ProjectFile;
@@ -33,6 +34,7 @@ import com.codebaseai.backend.repository.ProjectFileRepository;
 import com.codebaseai.backend.repository.ProjectRepository;
 import com.codebaseai.backend.config.AppProperties;
 import com.codebaseai.backend.service.chunking.ParsedFile;
+import com.codebaseai.backend.service.chunking.SourceLines;
 import com.codebaseai.backend.storage.StoragePaths;
 import com.codebaseai.backend.storage.StorageService;
 
@@ -303,17 +305,48 @@ public class ProjectService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found in this project");
         }
 
-        try {
-            String content = storageService.readGenerationText(projectId, file.getGenerationId(), file.getPath());
+        return Map.of(
+                "path", file.getPath(),
+                "content", readFile(file),
+                "size", String.valueOf(file.getSizeBytes())
+        );
+    }
 
-            return Map.of(
-                    "path", file.getPath(),
-                    "content", content,
-                    "size", String.valueOf(file.getSizeBytes())
-            );
+    private String readFile(ProjectFile file) {
+        try {
+            return storageService.readGenerationText(file.getProjectId(), file.getGenerationId(), file.getPath());
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read file", e);
         }
+    }
+
+    record ChatSource(UUID generationId, Map<String, Object> context) {}
+
+    ChatSource readChatSource(Project project, ChatAttachment attachment, int questionLength) {
+        Integer start = attachment.startLine();
+        Integer end = attachment.endLine();
+        if (attachment.fileId() == null || start == null || end == null || start < 1 || end < start) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a valid file and line range");
+        }
+        int maxChars = Math.min(properties.getRetrieval().getChatContextMaxChars(),
+                properties.getChat().getChatContextBudgetChars() - questionLength);
+        if (end - start > maxChars) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected lines are too long for Chat");
+        }
+        ProjectFile file = projectFileRepository.findPublishedFiles(project.getId(), List.of(attachment.fileId()))
+                .stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Published file not found in this project"));
+        List<String> lines = SourceLines.split(readFile(file));
+        if (end > lines.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected lines are outside the file");
+        }
+        List<String> selected = lines.subList(start - 1, end);
+        long length = (long) end - start + selected.stream().mapToLong(String::length).sum();
+        if (length > maxChars) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected lines are too long for Chat");
+        }
+        return new ChatSource(file.getGenerationId(), Map.of("file_id", file.getId(), "file_path", file.getPath(),
+                "start_line", start, "end_line", end, "content", String.join("\n", selected), "selected", true));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

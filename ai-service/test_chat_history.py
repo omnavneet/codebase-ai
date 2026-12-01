@@ -27,6 +27,16 @@ def test_summary_is_carried_as_conversation_data():
         "system", "user", "user", "assistant", "user"]
 
 
+def test_prompt_distinguishes_selected_lines_from_retrieved_context():
+    selected = {"file_path": "sample.py", "start_line": 2, "end_line": 3,
+                "content": "old one\nold two", "selected": True}
+    supplemental = {"file_path": "support.py", "start_line": 1, "end_line": 1,
+                    "content": "supporting code"}
+    prompt = make_service(None)._build_prompt("What do these lines do?", [selected, supplemental])
+    assert "Selected lines from file: sample.py\nLines: 2-3\nCode:\nold one\nold two" in prompt
+    assert "\n\nFile: support.py\n" in prompt
+
+
 def test_context_retry_keeps_summary_and_most_recent_turns():
     class Completion:
         def __init__(self):
