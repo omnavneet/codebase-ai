@@ -16,6 +16,8 @@ public interface ProjectFileRepository extends JpaRepository<ProjectFile, UUID> 
 
     List<ProjectFile> findByProjectIdAndGenerationId(UUID projectId, UUID generationId);
 
+    List<ProjectFile> findTop2ByProjectIdAndGenerationIdAndPath(UUID projectId, UUID generationId, String path);
+
     @Transactional
     @Modifying
     @Query("delete from ProjectFile f where f.projectId = :projectId and f.generationId = :generationId")

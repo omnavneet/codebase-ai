@@ -18,14 +18,17 @@ import org.springframework.web.server.ResponseStatusException;
 import com.codebaseai.backend.dto.ProjectResponse;
 import com.codebaseai.backend.dto.ProjectSettingsRequest;
 import com.codebaseai.backend.dto.ProjectSettingsResponse;
+import com.codebaseai.backend.dto.UploadTourResponse;
 import com.codebaseai.backend.model.CodeChunk;
 import com.codebaseai.backend.model.Project;
 import com.codebaseai.backend.model.ProjectFile;
 import com.codebaseai.backend.model.IndexingJob;
 import com.codebaseai.backend.repository.CodeChunkRepository;
+import com.codebaseai.backend.repository.CodeSymbolRepository;
 import com.codebaseai.backend.repository.ProjectFileRepository;
 import com.codebaseai.backend.repository.ProjectRepository;
 import com.codebaseai.backend.config.AppProperties;
+import com.codebaseai.backend.service.chunking.ParsedFile;
 import com.codebaseai.backend.storage.StoragePaths;
 import com.codebaseai.backend.storage.StorageService;
 
@@ -37,9 +40,22 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ProjectService {
 
+    private static final String TOUR_SOURCE_ROOT = "backend/src/main/java/com/codebaseai/backend/";
+    private static final List<UploadTourAnchor> UPLOAD_TOUR = List.of(
+            new UploadTourAnchor("controller", "ProjectController", "uploadZip"),
+            new UploadTourAnchor("service", "IndexingWorker", "processJob"),
+            new UploadTourAnchor("service", "IndexingJobStateService", "publish"));
+
+    private record UploadTourAnchor(String folder, String className, String method) {
+        String path() {
+            return TOUR_SOURCE_ROOT + folder + "/" + className + ".java";
+        }
+    }
+
     private final ProjectRepository projectRepository;
     private final ProjectFileRepository projectFileRepository;
     private final CodeChunkRepository codeChunkRepository;
+    private final CodeSymbolRepository codeSymbolRepository;
     private final AiServiceClient aiServiceClient;
     private final StorageService storageService;
     private final AppProperties properties;
@@ -232,13 +248,43 @@ public class ProjectService {
         return (List<Map<String, Object>>) root.get("children");
     }
 
-    public Map<String, String> getFileContent(UUID projectId, UUID fileId, UUID userId) {
+    public UploadTourResponse getUploadTour(UUID projectId, UUID userId) {
+        Project project = getOwnedProject(projectId, userId);
+        UUID generationId = project.getActiveGenerationId();
+        if (generationId == null || !projectRepository.isGenerationPublished(projectId, generationId)) {
+            throw uploadTourUnavailable();
+        }
+
+        List<UploadTourResponse.Stop> stops = new ArrayList<>();
+        for (UploadTourAnchor anchor : UPLOAD_TOUR) {
+            var files = projectFileRepository.findTop2ByProjectIdAndGenerationIdAndPath(projectId, generationId, anchor.path());
+            if (files.size() != 1) throw uploadTourUnavailable();
+            ProjectFile file = files.get(0);
+            var declarations = codeSymbolRepository.findTop2ByProjectIdAndFileIdAndKindAndParentSymbolAndName(
+                    projectId, file.getId(), ParsedFile.BLOCK_METHOD, anchor.className(), anchor.method());
+            if (declarations.size() != 1) throw uploadTourUnavailable();
+            var declaration = declarations.get(0);
+            stops.add(new UploadTourResponse.Stop(file.getId(), file.getPath(), declaration.getStartLine(), declaration.getEndLine()));
+        }
+        return new UploadTourResponse(generationId, stops);
+    }
+
+    private ResponseStatusException uploadTourUnavailable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload workflow tour is unavailable for this snapshot");
+    }
+
+    private Project getOwnedProject(UUID projectId, UUID userId) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
 
         if (!project.getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
+        return project;
+    }
+
+    public Map<String, String> getFileContent(UUID projectId, UUID fileId, UUID userId) {
+        getOwnedProject(projectId, userId);
 
         ProjectFile file = projectFileRepository.findById(fileId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found"));

@@ -12,6 +12,7 @@ import { useChat } from "./chat/useChat"
 import ChatSidebar from "./chat/ChatSidebar"
 import ChatHeader from "./chat/ChatHeader"
 import ChatEmptyState from "./chat/ChatEmptyState"
+import UploadTourControls from "./chat/UploadTourControls"
 import ChatComposer from "./chat/ChatComposer"
 import MessageList from "./chat/MessageList"
 import AnswerStyleEditor from "./chat/AnswerStyleEditor"
@@ -41,6 +42,13 @@ const TAB_SEGMENTS: Record<TabId, string> = {
 }
 
 const TAB_IDS = Object.keys(TAB_SEGMENTS) as TabId[]
+
+interface UploadTourStop {
+  fileId: string
+  path: string
+  startLine: number
+  endLine: number
+}
 
 const tabFromSegment = (segment: string | undefined): TabId =>
   segment && (TAB_IDS as string[]).includes(segment)
@@ -82,6 +90,11 @@ const ChatPage: React.FC = () => {
   // the path it already knows plus a skeleton, so the click is never silent.
   const [fileLoading, setFileLoading] = useState(false)
   const [fileError, setFileError] = useState("")
+  const fileRequest = useRef<AbortController | null>(null)
+  const tourRequest = useRef<AbortController | null>(null)
+  const [uploadTour, setUploadTour] = useState<{ stops: UploadTourStop[]; index: number } | null>(null)
+  const [uploadTourLoading, setUploadTourLoading] = useState(false)
+  const [uploadTourError, setUploadTourError] = useState("")
   const [fileHighlight, setFileHighlight] = useState<{
     line: number
     end: number
@@ -123,6 +136,11 @@ const ChatPage: React.FC = () => {
     query.addEventListener("change", handleChange)
     return () => query.removeEventListener("change", handleChange)
   }, [])
+
+  useEffect(() => () => {
+    fileRequest.current?.abort()
+    tourRequest.current?.abort()
+  }, [projectId])
 
   const closeDrawerIfCompact = () => {
     if (isCompact) setSidebarCollapsed(true)
@@ -300,6 +318,9 @@ const ChatPage: React.FC = () => {
     highlight?: { line: number; end: number },
   ) => {
     if (!file.fileId || !projectId) return
+    fileRequest.current?.abort()
+    const request = new AbortController()
+    fileRequest.current = request
     setFileHighlight(highlight ?? null)
     setSelectedFile({
       fileId: file.fileId,
@@ -311,29 +332,70 @@ const ChatPage: React.FC = () => {
     try {
       const response = await apiClient.get(
         `/projects/${projectId}/files/${file.fileId}/content`,
+        { signal: request.signal },
       )
+      if (request.signal.aborted) return
       setSelectedFile({
         fileId: file.fileId,
         path: response.data.path ?? file.path ?? "",
         content: response.data.content,
       })
     } catch (error) {
+      if (request.signal.aborted) return
       console.error("Failed to fetch file content:", error)
       setFileError(getApiErrorMessage(error, "This file could not be opened."))
     } finally {
-      setFileLoading(false)
+      if (!request.signal.aborted) setFileLoading(false)
     }
   }
 
-  const closeFile = () => {
+  const closeFile = useCallback(() => {
+    fileRequest.current?.abort()
+    setUploadTour(null)
     setFileHighlight(null)
     setSelectedFile(null)
+    setFileLoading(false)
     setFileError("")
-  }
+  }, [])
 
   const retryFile = () => {
     if (!selectedFile) return
     void openFile(selectedFile, fileHighlight ?? undefined)
+  }
+
+  const openTourStop = (stops: UploadTourStop[], index: number) => {
+    const stop = stops[index]
+    if (!stop) return
+    setUploadTour({ stops, index })
+    void openFile(stop, { line: stop.startLine, end: stop.endLine })
+  }
+
+  const startUploadTour = async () => {
+    if (!projectId || uploadTourLoading) return
+    tourRequest.current?.abort()
+    const request = new AbortController()
+    tourRequest.current = request
+    setUploadTourLoading(true)
+    setUploadTourError("")
+    try {
+      const { data } = await apiClient.get<{ stops: UploadTourStop[] }>(
+        `/projects/${projectId}/upload-tour`, { signal: request.signal },
+      )
+      if (!request.signal.aborted) openTourStop(data.stops, 0)
+    } catch (error) {
+      if (!request.signal.aborted) {
+        setUploadTourError(getApiErrorMessage(error, "Could not load the upload workflow tour."))
+      }
+    } finally {
+      if (!request.signal.aborted) setUploadTourLoading(false)
+    }
+  }
+
+  const draftTourQuestion = (question: string) => {
+    closeFile()
+    goToTab("chat")
+    chat.setInput(chat.input.trim() ? `${chat.input.trimEnd()}\n\n${question}` : question)
+    requestAnimationFrame(() => chatInputRef.current?.focus())
   }
 
   /**
@@ -498,6 +560,9 @@ const ChatPage: React.FC = () => {
                   projectName={projectName}
                   onPrompt={chat.sendQuery}
                   onNavigate={handleSelectTab}
+                  onStartUploadTour={projectStatus === "ready" ? startUploadTour : undefined}
+                  uploadTourLoading={uploadTourLoading}
+                  uploadTourError={uploadTourError}
                 />
               ) : (
                 <MessageList
@@ -580,6 +645,13 @@ const ChatPage: React.FC = () => {
         error={fileError}
         highlightLine={fileHighlight?.line}
         highlightEnd={fileHighlight?.end}
+        sourceContext={uploadTour && (
+          <UploadTourControls
+            index={uploadTour.index}
+            onSelect={(index) => openTourStop(uploadTour.stops, index)}
+            onAsk={draftTourQuestion}
+          />
+        )}
         onRetry={retryFile}
         onClose={closeFile}
       />

@@ -1695,7 +1695,50 @@
   background: var(--m3-primary-container);
 }
 
-/* ---------- Contextual-tools feature strip (previously unstyled) ---------- */
+.upload-tour-controls {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--m3-outline-variant);
+}
+
+.upload-tour-controls h3,
+.upload-tour-controls p {
+  margin: 0;
+}
+
+.upload-tour-controls h3 {
+  font-size: var(--text-sm);
+}
+
+.upload-tour-controls p {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--m3-on-surface-variant);
+}
+
+.upload-tour-actions,
+.upload-tour-actions nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.upload-tour-actions {
+  justify-content: space-between;
+}
+
+.upload-tour-actions [aria-disabled="true"],
+.upload-tour-launch[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.upload-tour-error {
+  color: var(--m3-on-surface-variant);
+  font-size: var(--text-sm);
+}
+
 .empty-features-strip {
   display: flex;
   align-items: center;

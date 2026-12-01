@@ -23,9 +23,13 @@ public class BraceScanner implements LanguageScanner {
     private static final Pattern JAVA_TYPE = Pattern.compile(
             "^(?:@\\w+(?:\\([^)]*\\))?\\s*)*(?:(?:public|protected|private|static|final|abstract|sealed|non-sealed|strictfp)\\s+)*"
                     + "(class|interface|enum|record)\\s+(\\w+)");
-    private static final Pattern JAVA_METHOD = Pattern.compile(
+    private static final String JAVA_METHOD_PREFIX =
             "^(?:@\\w+(?:\\([^)]*\\))?\\s*)*(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\\s+)*"
-                    + "[\\w<>\\[\\],.?]+\\s+(\\w+)\\s*\\([^;{]*\\)\\s*(?:throws\\s+[\\w\\s,.<>]+)?\\{?\\s*$");
+                    + "(?:<[^;{()]+>\\s+)?[\\w<>\\[\\],.?]+\\s+(\\w+)\\s*\\(";
+    private static final Pattern JAVA_METHOD_START = Pattern.compile(JAVA_METHOD_PREFIX);
+    private static final Pattern JAVA_METHOD = Pattern.compile(
+            JAVA_METHOD_PREFIX + "[^;{]*\\)\\s*(?:throws\\s+[\\w\\s,.<>]+)?(?:\\{.*)?\\s*$");
+    private static final int SIGNATURE_LOOKAHEAD_LINES = 30;
 
     private static final Pattern JS_FUNCTION = Pattern.compile(
             "^(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\s+(\\w+)");
@@ -195,8 +199,8 @@ public class BraceScanner implements LanguageScanner {
         int cursor = from;
         int line = from;
         while (line <= to) {
-            Declaration declaration = matchDeclaration(scan.codeAt(line));
-            if (declaration == null || scan.depthAt(line) != memberDepth) {
+            Declaration declaration = scan.depthAt(line) == memberDepth ? matchDeclaration(scan, line, to) : null;
+            if (declaration == null) {
                 line++;
                 continue;
             }
@@ -235,7 +239,7 @@ public class BraceScanner implements LanguageScanner {
     /** Last line of a declaration, derived from the braces it actually opens. */
     private int findEnd(Scan scan, int start, int to) {
         int baseDepth = scan.depthAt(start);
-        int signatureLimit = Math.min(to, start + 30);
+        int signatureLimit = Math.min(to, start + SIGNATURE_LOOKAHEAD_LINES);
         int bodyStart = -1;
         for (int line = start; line <= signatureLimit; line++) {
             if (scan.depthAt(line) != baseDepth) {
@@ -245,8 +249,9 @@ public class BraceScanner implements LanguageScanner {
                 bodyStart = line;
                 break;
             }
-            if (scan.codeAt(line).contains(";")) {
-                return line; // bodyless declaration (abstract/interface member, one-line arrow)
+            String code = scan.codeAt(line).stripTrailing();
+            if (code.contains(";") || (language == Language.JAVA && code.endsWith("}"))) {
+                return line;
             }
         }
         if (bodyStart < 0) {
@@ -262,7 +267,7 @@ public class BraceScanner implements LanguageScanner {
 
     private int firstMemberLine(Scan scan, int from, int to, int memberDepth) {
         for (int line = from; line <= to; line++) {
-            if (scan.depthAt(line) == memberDepth && matchDeclaration(scan.codeAt(line)) != null) {
+            if (scan.depthAt(line) == memberDepth && matchDeclaration(scan, line, to) != null) {
                 return line;
             }
         }
@@ -318,13 +323,13 @@ public class BraceScanner implements LanguageScanner {
                 || GO_IMPORT.matcher(rawLine).find();
     }
 
-    private Declaration matchDeclaration(String code) {
-        String trimmed = code.trim();
+    private Declaration matchDeclaration(Scan scan, int line, int to) {
+        String trimmed = scan.codeAt(line).trim();
         if (trimmed.isEmpty() || startsWithKeyword(trimmed, NON_DECLARATION_PREFIXES)) {
             return null;
         }
         return switch (language) {
-            case JAVA -> matchJava(trimmed);
+            case JAVA -> matchJava(scan, line, to, trimmed);
             case JAVASCRIPT, TYPESCRIPT, TSX -> matchJavaScript(trimmed);
             case GO -> matchGo(trimmed);
             default -> null;
@@ -342,16 +347,28 @@ public class BraceScanner implements LanguageScanner {
         return false;
     }
 
-    private Declaration matchJava(String code) {
+    private Declaration matchJava(Scan scan, int line, int to, String code) {
         Matcher type = JAVA_TYPE.matcher(code);
         if (type.find()) {
             return new Declaration(type.group(2), type.group(1));
         }
         Matcher method = JAVA_METHOD.matcher(code);
-        if (method.find()) {
+        if (method.matches()) {
             return new Declaration(method.group(1), ParsedFile.BLOCK_METHOD);
         }
-        return null;
+        if (!JAVA_METHOD_START.matcher(code).find() || code.contains("{") || code.contains(";")) {
+            return null;
+        }
+        StringBuilder signature = new StringBuilder(code);
+        for (int next = line + 1; next <= Math.min(to, line + SIGNATURE_LOOKAHEAD_LINES); next++) {
+            String part = scan.codeAt(next).trim();
+            signature.append(' ').append(part);
+            if (part.contains("{") || part.contains(";") || part.contains("}")) {
+                break;
+            }
+        }
+        method = JAVA_METHOD.matcher(signature);
+        return method.matches() ? new Declaration(method.group(1), ParsedFile.BLOCK_METHOD) : null;
     }
 
     private Declaration matchJavaScript(String code) {

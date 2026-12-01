@@ -15,13 +15,9 @@ interface FilePreviewProps {
   error?: string;
   onRetry?: () => void;
   onClose: () => void;
-  /**
-   * Optional line focus, set when the viewer is opened from a citation: the
-   * range is highlighted and scrolled into view when it exists in the file's
-   * length). The caller drops the props after ~2s to end the flash.
-   */
   highlightLine?: number;
   highlightEnd?: number;
+  sourceContext?: React.ReactNode;
 }
 
 const formatBytes = (bytes: number) => {
@@ -45,6 +41,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   onClose,
   highlightLine,
   highlightEnd,
+  sourceContext,
 }) => {
   const stats = useMemo(() => {
     if (!file || !file.content) return null;
@@ -116,6 +113,8 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           </button>
         </div>
       </div>
+
+      {sourceContext}
 
       {loading ? (
         <div className="file-preview-skeleton" aria-hidden="true">
