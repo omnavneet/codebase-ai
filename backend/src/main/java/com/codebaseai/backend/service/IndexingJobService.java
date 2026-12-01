@@ -1,17 +1,22 @@
 package com.codebaseai.backend.service;
 
 import java.io.IOException;
-import java.nio.file.Path;
-import java.time.Duration;
+import java.io.OutputStream;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,13 +82,7 @@ public class IndexingJobService {
     @Transactional
     public IndexingJob createOrGetJob(UUID projectId, UUID userId, 
             org.springframework.web.multipart.MultipartFile file) throws IOException {
-        Project project = projectRepository.findByIdForUpdate(projectId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
-
-        if (!project.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-        }
-
+        Project project = lockOwnedProject(projectId, userId);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
         }
@@ -93,13 +92,34 @@ public class IndexingJobService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only ZIP files are allowed");
         }
 
-        // Compute SHA-256 of the uploaded ZIP for idempotency
-        String contentHash = computeContentHash(file);
+        return enqueue(project, file.getResource(), null);
+    }
+
+    @Transactional
+    public IndexingJob enqueueGitHubArchive(UUID projectId, UUID userId, GitHubArchiveService.Archive archive)
+            throws IOException {
+        return enqueue(lockOwnedProject(projectId, userId), new FileSystemResource(archive.path()), archive.commitSha());
+    }
+
+    private Project lockOwnedProject(UUID projectId, UUID userId) {
+        Project project = projectRepository.findByIdForUpdate(projectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
+        if (!project.getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+        }
+        return project;
+    }
+
+    private IndexingJob enqueue(Project project, Resource archive, String commitSha) throws IOException {
+        UUID projectId = project.getId();
+        String contentHash = archiveChecksum(archive);
 
         // Only the latest job represents the desired project version. Looking up
         // any historical READY job incorrectly treats A -> B -> A as a no-op.
         Optional<IndexingJob> existingJob = indexingJobRepository.findFirstByProjectIdOrderByCreatedAtDesc(projectId)
-                .filter(job -> contentHash.equals(job.getContentHash()))
+                .filter(job -> commitSha == null
+                        ? job.getCommitSha() == null && contentHash.equals(job.getContentHash())
+                        : commitSha.equals(job.getCommitSha()))
                 .filter(job -> IndexingJob.READY.equals(job.getStatus()) || job.getUploadId() != null)
                 .filter(job -> List.of(IndexingJob.QUEUED, IndexingJob.PROCESSING, IndexingJob.READY)
                         .contains(job.getStatus()));
@@ -111,7 +131,7 @@ public class IndexingJobService {
         }
 
         UUID uploadId = UUID.randomUUID();
-        storageService.storeJobUpload(file, projectId, uploadId);
+        storageService.storeJobArchive(archive, projectId, uploadId);
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                     new org.springframework.transaction.support.TransactionSynchronization() {
@@ -132,6 +152,7 @@ public class IndexingJobService {
         IndexingJob job = new IndexingJob();
         job.setProjectId(projectId);
         job.setContentHash(contentHash);
+        job.setCommitSha(commitSha);
         job.setUploadId(uploadId);
         job.setStatus(IndexingJob.QUEUED);
         job.setProgressPercent(0);
@@ -200,14 +221,7 @@ public class IndexingJobService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
 
-        return new IndexingJobResponse(
-                job.getId(),
-                job.getProjectId(),
-                job.getStatus(),
-                job.getProgressPercent(),
-                job.getAttempts(),
-                job.getErrorMessage()
-        );
+        return IndexingJobResponse.from(job);
     }
 
     /**
@@ -236,21 +250,15 @@ public class IndexingJobService {
                 .toList();
     }
 
-    /** Computes SHA-256 of the uploaded bytes (matches the column comment). */
-    private String computeContentHash(org.springframework.web.multipart.MultipartFile file) throws IOException {
-        try (var inputStream = file.getInputStream()) {
-            byte[] bytes = inputStream.readAllBytes();
-            try {
-                java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-                byte[] hash = digest.digest(bytes);
-                StringBuilder hex = new StringBuilder(2 * hash.length);
-                for (byte b : hash) {
-                    hex.append(String.format("%02x", b));
-                }
-                return hex.toString();
-            } catch (java.security.NoSuchAlgorithmException e) {
-                throw new IOException("SHA-256 not available", e);
+    static String archiveChecksum(Resource archive) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (var input = new DigestInputStream(archive.getInputStream(), digest)) {
+                input.transferTo(OutputStream.nullOutputStream());
             }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 }

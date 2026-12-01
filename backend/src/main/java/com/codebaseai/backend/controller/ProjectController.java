@@ -29,6 +29,8 @@ import com.codebaseai.backend.model.IndexingJob;
 import com.codebaseai.backend.service.IndexingJobService;
 import com.codebaseai.backend.service.ProjectService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -88,15 +90,16 @@ public class ProjectController {
             Authentication authentication) throws IOException {
         UUID userId = getCurrentUserId(authentication);
         IndexingJob job = projectService.uploadZip(projectId, userId, file);
-        IndexingJobResponse response = new IndexingJobResponse(
-                job.getId(),
-                job.getProjectId(),
-                job.getStatus(),
-                job.getProgressPercent(),
-                job.getAttempts(),
-                job.getErrorMessage()
-        );
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(IndexingJobResponse.from(job));
+    }
+
+    public record GitHubImportRequest(@NotBlank @Size(max = 512) String url) {}
+
+    @PostMapping("/{projectId}/import/github")
+    public ResponseEntity<IndexingJobResponse> importGitHub(
+            @PathVariable UUID projectId, @Valid @RequestBody GitHubImportRequest request) throws IOException {
+        IndexingJob job = projectService.importGitHub(projectId, getCurrentUserId(), request.url());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(IndexingJobResponse.from(job));
     }
 
     @GetMapping("/{projectId}/files")

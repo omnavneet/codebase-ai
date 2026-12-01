@@ -2,6 +2,8 @@ package com.codebaseai.backend.dto;
 
 import java.util.UUID;
 
+import com.codebaseai.backend.model.IndexingJob;
+
 /**
  * Status of one indexing job, as returned by the job status and cancel endpoints.
  *
@@ -15,4 +17,8 @@ public record IndexingJobResponse(
         int progressPercent,
         int attempts,
         String errorMessage) {
+    public static IndexingJobResponse from(IndexingJob job) {
+        return new IndexingJobResponse(job.getId(), job.getProjectId(), job.getStatus(),
+                job.getProgressPercent(), job.getAttempts(), job.getErrorMessage());
+    }
 }

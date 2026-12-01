@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.codebaseai.backend.config.AppProperties;
@@ -165,12 +166,12 @@ public class S3StorageService implements StorageService {
     }
 
     @Override
-    public void storeJobUpload(MultipartFile file, UUID projectId, UUID uploadId) throws IOException {
-        try (var stream = file.getInputStream()) {
+    public void storeJobArchive(Resource archive, UUID projectId, UUID uploadId) throws IOException {
+        try (var stream = archive.getInputStream()) {
             s3Client.putObject(PutObjectRequest.builder()
                     .bucket(bucket()).key(jobUploadKey(projectId, uploadId))
                     .serverSideEncryption(ServerSideEncryption.AES256).build(),
-                    RequestBody.fromInputStream(stream, file.getSize()));
+                    RequestBody.fromInputStream(stream, archive.contentLength()));
         }
     }
 

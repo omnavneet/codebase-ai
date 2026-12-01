@@ -64,6 +64,10 @@ public class ZipExtractionService {
     private static final int MAX_TOTAL_FILES = 5000;
     
     public List<ExtractedFile> extractZip(Path zipPath, Path destinationDir) throws IOException {
+        return extractZip(zipPath, destinationDir, false);
+    }
+
+    List<ExtractedFile> extractZip(Path zipPath, Path destinationDir, boolean stripRepositoryRoot) throws IOException {
         List<ExtractedFile> extractedFiles = new ArrayList<>();
         int fileCount = 0;
         long totalBytes = 0;
@@ -85,6 +89,9 @@ public class ZipExtractionService {
                 }
                 
                 String fileName = entry.getName();
+                if (stripRepositoryRoot) {
+                    fileName = fileName.substring(fileName.indexOf('/') + 1);
+                }
                 
                 // Check if should ignore
                 if (shouldIgnore(fileName)) {

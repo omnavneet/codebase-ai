@@ -22,4 +22,5 @@ public class ProjectResponse {
     private Integer indexingProgressPercent;
     /** Latest job state, independent of whether a previous index is usable. */
     private String latestJobStatus;
+    private String publishedCommitSha;
 }

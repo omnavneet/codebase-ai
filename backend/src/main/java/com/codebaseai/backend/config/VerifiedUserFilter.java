@@ -98,7 +98,7 @@ public class VerifiedUserFilter extends OncePerRequestFilter {
         // Chat lives under /projects/{id}/conversations/{id?}/messages, with an
         // optional conversation id; the trailing /stream variant is the same
         // endpoint.
-        return path.matches("/api/projects/[^/]+/(upload|search|conversations|agent/.*)")
+        return path.matches("/api/projects/[^/]+/(upload|import/github|search|conversations|agent/.*)")
                 || path.matches("/api/projects/[^/]+/conversations(/[^/]+)?/messages(/stream)?");
     }
 }

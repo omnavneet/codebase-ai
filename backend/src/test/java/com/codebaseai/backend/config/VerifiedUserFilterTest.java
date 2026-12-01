@@ -77,6 +77,7 @@ class VerifiedUserFilterTest {
     @ValueSource(strings = {
             "/api/projects",
             "/api/projects/11111111-1111-1111-1111-111111111111/upload",
+            "/api/projects/11111111-1111-1111-1111-111111111111/import/github",
             "/api/projects/11111111-1111-1111-1111-111111111111/search",
             "/api/projects/11111111-1111-1111-1111-111111111111/agent/investigate",
             "/api/projects/11111111-1111-1111-1111-111111111111/agent/generate-docs",

@@ -46,6 +46,9 @@ public class Project {
     @Column(name = "active_generation_id")
     private UUID activeGenerationId;
 
+    @Column(name = "published_commit_sha", length = 40)
+    private String publishedCommitSha;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
     

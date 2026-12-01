@@ -6,14 +6,13 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.zip.ZipFile;
 
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.util.DigestUtils;
@@ -77,13 +76,7 @@ public class IndexingWorker {
                 return;
             }
             stagedZip = storageService.materializeJobUpload(projectId, job.getUploadId());
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (var input = Files.newInputStream(stagedZip)) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
-            }
-            if (!HexFormat.of().formatHex(digest.digest()).equals(job.getContentHash())) {
+            if (!IndexingJobService.archiveChecksum(new FileSystemResource(stagedZip)).equals(job.getContentHash())) {
                 throw new InvalidUploadException("Uploaded archive checksum does not match its job");
             }
             try (ZipFile archive = new ZipFile(stagedZip.toFile())) {
@@ -92,7 +85,7 @@ public class IndexingWorker {
             requireLease(jobId, workerId, 15);
             extractionDirectory = storageService.generationExtractionDirectory(projectId, generationId);
             List<ZipExtractionService.ExtractedFile> extracted =
-                    zipExtractionService.extractZip(stagedZip, extractionDirectory);
+                    zipExtractionService.extractZip(stagedZip, extractionDirectory, job.getCommitSha() != null);
             List<ZipExtractionService.ExtractedFile> textFiles = new ArrayList<>();
             long totalSize = 0;
             for (ZipExtractionService.ExtractedFile file : extracted) {

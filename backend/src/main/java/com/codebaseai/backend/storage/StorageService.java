@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.codebaseai.backend.service.ZipExtractionService;
@@ -35,7 +36,11 @@ public interface StorageService {
     Path storeZip(MultipartFile file, UUID projectId) throws IOException;
 
     /** Persist one immutable queue input outside the published project tree. */
-    void storeJobUpload(MultipartFile file, UUID projectId, UUID uploadId) throws IOException;
+    default void storeJobUpload(MultipartFile file, UUID projectId, UUID uploadId) throws IOException {
+        storeJobArchive(file.getResource(), projectId, uploadId);
+    }
+
+    void storeJobArchive(Resource archive, UUID projectId, UUID uploadId) throws IOException;
 
     /** Provide a local, readable copy of the exact queued input. */
     Path materializeJobUpload(UUID projectId, UUID uploadId) throws IOException;

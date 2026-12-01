@@ -113,7 +113,10 @@ docker compose up -d --build --wait
 
 Open the workspace at **http://localhost:3000**, register, and use the
 verification link in MailHog at **http://localhost:8025**. Create a project,
-upload a ZIP containing source files, wait for indexing, and open the chat.
+choose a ZIP or paste a public GitHub repository URL, wait for indexing, and
+open the chat. GitHub imports pin the default branch to a commit. Expand
+the published SHA on the dashboard to see the full revision or select
+**Re-index** to import a newer one.
 The application and MCP share the same repository storage in this setup.
 
 ### Run services on the host
@@ -166,6 +169,8 @@ must create them. Environment variables override the matching property.
   locally); `APP_PUBLIC_URL` is the base of the verification link.
 - `APP_STORAGE_PROVIDER` — `local` (default) or `s3`; with S3 also set
   `APP_S3_BUCKET`, `APP_S3_PREFIX` and `APP_S3_REGION`.
+- `app.github.max-concurrent-downloads` limits simultaneous GitHub downloads per backend instance.
+  The default is 2. Additional imports receive HTTP 429 and can be retried.
 
 **AI service** — `ai-service/.env`:
 

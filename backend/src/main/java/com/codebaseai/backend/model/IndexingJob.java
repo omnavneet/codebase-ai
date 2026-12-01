@@ -67,6 +67,9 @@ public class IndexingJob {
     @Column(name = "content_hash", nullable = false, length = 64)
     private String contentHash;
 
+    @Column(name = "commit_sha", length = 40)
+    private String commitSha;
+
     @Column(name = "upload_id")
     private UUID uploadId;
 

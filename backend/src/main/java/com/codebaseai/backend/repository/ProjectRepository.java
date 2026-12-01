@@ -15,6 +15,9 @@ import com.codebaseai.backend.model.Project;
 public interface ProjectRepository extends JpaRepository<Project, UUID> {
     List<Project> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
+    @Query("select p.userId from Project p where p.id = :id")
+    Optional<UUID> findOwnerId(@Param("id") UUID id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Project p where p.id = :id")
     Optional<Project> findByIdForUpdate(@Param("id") UUID id);

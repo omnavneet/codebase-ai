@@ -45,6 +45,7 @@ public class ProjectService {
     private final AppProperties properties;
     private final IndexingJobService indexingJobService;
     private final IndexingGenerationCleanup generationCleanup;
+    private final GitHubArchiveService gitHubArchives;
 
     @Transactional
     public ProjectResponse createProject(UUID userId, String name) {
@@ -170,6 +171,13 @@ public class ProjectService {
             org.springframework.web.multipart.MultipartFile file) throws IOException {
         // Delegate to IndexingJobService for job creation with idempotency
         return indexingJobService.createOrGetJob(projectId, userId, file);
+    }
+
+    public IndexingJob importGitHub(UUID projectId, UUID userId, String url) throws IOException {
+        requireOwnedProject(projectId, userId);
+        try (var archive = gitHubArchives.download(url)) {
+            return indexingJobService.enqueueGitHubArchive(projectId, userId, archive);
+        }
     }
 
     public List<Map<String, Object>> getProjectFiles(UUID projectId, UUID userId) {
@@ -350,9 +358,9 @@ public class ProjectService {
     }
 
     private void requireOwnedProject(UUID projectId, UUID userId) {
-        Project project = projectRepository.findById(projectId)
+        UUID owner = projectRepository.findOwnerId(projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
-        if (!project.getUserId().equals(userId)) {
+        if (!owner.equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
     }
@@ -368,7 +376,8 @@ public class ProjectService {
                 project.getCreatedAt(),
                 latestJob != null ? latestJob.getId() : null,
                 latestJob != null ? latestJob.getProgressPercent() : null,
-                latestJob != null ? latestJob.getStatus() : null
+                latestJob != null ? latestJob.getStatus() : null,
+                project.getPublishedCommitSha()
         );
     }
 

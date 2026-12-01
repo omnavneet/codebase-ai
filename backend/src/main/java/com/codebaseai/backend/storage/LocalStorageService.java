@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -117,12 +118,14 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
-    public void storeJobUpload(MultipartFile file, UUID projectId, UUID uploadId) throws IOException {
+    public void storeJobArchive(Resource archive, UUID projectId, UUID uploadId) throws IOException {
         Path destination = jobUploadPath(projectId, uploadId);
         Files.createDirectories(destination.getParent());
         Path temporary = Files.createTempFile(destination.getParent(), "upload-", ".tmp");
         try {
-            file.transferTo(temporary.toAbsolutePath());
+            try (var input = archive.getInputStream()) {
+                Files.copy(input, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
             Files.move(temporary, destination, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } finally {
             Files.deleteIfExists(temporary);
