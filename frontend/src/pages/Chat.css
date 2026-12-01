@@ -277,6 +277,40 @@
   position: relative;
 }
 
+.chat-with-source {
+  grid-template-columns: auto minmax(0, 1fr) minmax(320px, 36%);
+}
+
+.chat-source-pane {
+  grid-column: 3;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface);
+}
+
+.composer-attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-xs);
+}
+
+.composer-attachment span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.composer-attachment span + span {
+  flex-shrink: 0;
+}
+
 /* Unified App Header (56px)
    Anchored to the SHELL, not to the main column: it spans the full width in
    every mode, so its x-position is identical whether or not a sidebar exists.

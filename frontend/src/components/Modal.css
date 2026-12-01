@@ -265,6 +265,41 @@
   white-space: pre;
 }
 
+.file-preview-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--m3-outline-variant);
+}
+
+.file-preview-selection label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.file-preview-selection input {
+  inline-size: 6ch;
+  min-block-size: 32px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-small);
+  background: var(--m3-surface);
+  color: var(--m3-on-surface);
+  font: inherit;
+}
+
+.file-preview-numbered [data-line]::before {
+  display: inline-block;
+  width: 5ch;
+  margin-inline-end: var(--space-3);
+  color: var(--m3-on-surface-variant);
+  text-align: end;
+  content: attr(data-line);
+  user-select: none;
+}
+
 /* Line flash when the viewer is opened from a citation: the cited range
    gets this background for ~2s, then ChatPage drops the highlight prop and
    the transition fades it out. Text-run width only — no layout shift. */

@@ -74,6 +74,17 @@ Missing, foreign-project, and unpublished IDs return `VERSION_UNAVAILABLE`
 without file metadata. Use the returned file IDs with the file-content endpoint
 to read the pinned versions.
 
+To ask about specific lines, open the full file, choose the start and end
+lines, and select **Attach to chat**. The attachment can be removed from the
+composer before sending. Standard Chat uses the selected file version and
+retrieves supporting code from the same published index.
+
+Both standard Chat message endpoints accept an optional
+`attachment: { fileId, startLine, endLine }` in the request body. Line numbers
+are one-based and inclusive. The server reads the selected text and applies
+the configured chat context limit. Regenerating an answer reuses the original
+question's attachment.
+
 **Explain and Debug are fixed pipelines; only Deep investigate is an agent
 loop.** Explain and Debug run one retrieval and one model call, so they are
 fast and reproducible; only Deep investigate lets the model call tools for

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import type { DraftAttachment } from './types'
 
 interface ChatComposerProps {
   value: string
@@ -12,6 +13,8 @@ interface ChatComposerProps {
   /** null when unknown; otherwise estimated percentage of context budget used. */
   contextPercent: number | null
   onOpenStyle: () => void
+  attachment: DraftAttachment | null
+  onRemoveAttachment: () => void
 }
 
 const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((props, ref) => {
@@ -25,6 +28,8 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
     onToggleDeep,
     contextPercent,
     onOpenStyle,
+    attachment,
+    onRemoveAttachment,
   } = props
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   // Exposes the textarea to the page so the "/" shortcut can focus it. The
@@ -38,6 +43,10 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
   // Tracks the loading edge so focus can follow the conversation: typing
   // resumes in the textarea as soon as a send starts (and after Stop).
   const wasLoadingRef = useRef(false)
+
+  useEffect(() => {
+    if (attachment) textareaRef.current?.focus({ preventScroll: true })
+  }, [attachment])
 
   // Auto-resize: the box grows with the question, up to about six lines,
   // then scrolls internally.
@@ -90,6 +99,20 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
   return (
     <div className="chat-composer-wrapper">
       <div className="chat-composer-card">
+        {attachment && (
+          <div className="composer-attachment">
+            <span title={attachment.path}>{attachment.path}</span>
+            <span>Lines {attachment.selection.startLine}–{attachment.selection.endLine}</span>
+            <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm"
+              aria-label="Remove selected lines"
+              onClick={() => {
+                onRemoveAttachment()
+                textareaRef.current?.focus()
+              }}>
+              Remove
+            </button>
+          </div>
+        )}
         <textarea
           ref={setTextareaRef}
           className="chat-composer-input"
@@ -126,7 +149,8 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
               className={`deep-toggle ${deepInvestigate ? "active" : ""}`}
               onClick={onToggleDeep}
               aria-pressed={deepInvestigate}
-              title="Deep investigate: multi-step agent run with tool calls"
+              disabled={Boolean(attachment)}
+              title={attachment ? 'Remove selected lines to use Deep investigate' : 'Deep investigate: multi-step agent run with tool calls'}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />

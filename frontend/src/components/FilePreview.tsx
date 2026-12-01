@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from './Dialog';
 import { CopyButton } from './PanelKit';
 import './Modal.css';
 
 interface FilePreviewProps {
-  file: { path: string; content: string } | null;
+  file: { fileId: string; path: string; content: string } | null;
   /**
    * True while the content request is in flight. The panel opens immediately
    * with the path it already knows and a skeleton, so clicking a file always
@@ -18,6 +18,8 @@ interface FilePreviewProps {
   highlightLine?: number;
   highlightEnd?: number;
   sourceContext?: React.ReactNode;
+  inline?: boolean;
+  onAttach: (startLine: number, endLine: number) => void;
 }
 
 const formatBytes = (bytes: number) => {
@@ -33,18 +35,30 @@ const closeIcon = (
   </svg>
 );
 
-export function FilePreviewCode({ content, highlightLine, highlightEnd }: {
+const splitSourceLines = (content: string) => {
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  if (lines.at(-1) === '') lines.pop();
+  return lines;
+};
+
+export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach }: {
   content: string;
   highlightLine?: number;
   highlightEnd?: number;
+  onAttach?: FilePreviewProps['onAttach'];
 }) {
-  const contentLines = useMemo(() => (content ? content.split('\n') : []), [content]);
+  const contentLines = useMemo(() => splitSourceLines(content), [content]);
   const codeRef = useRef<HTMLPreElement>(null);
   const requestedEnd = highlightEnd ?? highlightLine ?? 0;
   const invalidRange = highlightLine != null &&
     (!Number.isSafeInteger(highlightLine) || !Number.isSafeInteger(requestedEnd) ||
       highlightLine < 1 || requestedEnd < highlightLine || requestedEnd > contentLines.length);
-  const focusStart = invalidRange ? 0 : highlightLine ?? 0;
+  const [start, setStart] = useState(String(invalidRange ? 1 : highlightLine ?? 1));
+  const [end, setEnd] = useState(String(invalidRange ? 1 : requestedEnd || 1));
+  const validSelection = Number.isInteger(Number(start)) && Number.isInteger(Number(end)) &&
+    Number(start) >= 1 && Number(end) >= Number(start) && Number(end) <= contentLines.length;
+  const focusStart = onAttach && validSelection ? Number(start) : invalidRange ? 0 : highlightLine ?? 0;
+  const focusEnd = onAttach && validSelection ? Number(end) : requestedEnd;
 
   useEffect(() => {
     if (!focusStart) return;
@@ -55,12 +69,30 @@ export function FilePreviewCode({ content, highlightLine, highlightEnd }: {
   return (
     <>
       {invalidRange && <p role="status">The cited line range is unavailable in this file.</p>}
-      <pre className="file-preview-code" ref={codeRef} tabIndex={0}>
-        {focusStart > 0 ? contentLines.map((line, index) => (
+      {onAttach && contentLines.length > 0 && (
+        <form className="file-preview-selection" onSubmit={event => {
+          event.preventDefault();
+          if (validSelection) onAttach(Number(start), Number(end));
+        }}>
+          <label>Start line
+            <input type="number" min={1} max={contentLines.length} required value={start}
+              onChange={event => setStart(event.target.value)} />
+          </label>
+          <label>End line
+            <input type="number" min={1} max={contentLines.length} required value={end}
+              onChange={event => setEnd(event.target.value)} />
+          </label>
+          <button type="submit" className="ui-btn ui-btn-neutral ui-btn-sm" disabled={!validSelection}>
+            Attach to chat
+          </button>
+        </form>
+      )}
+      <pre className={`file-preview-code${onAttach ? ' file-preview-numbered' : ''}`} ref={codeRef} tabIndex={0}>
+        {onAttach || focusStart > 0 ? contentLines.map((line, index) => (
           <React.Fragment key={index}>
             <span
               data-line={index + 1}
-              className={index + 1 >= focusStart && index + 1 <= requestedEnd
+              className={focusStart > 0 && index + 1 >= focusStart && index + 1 <= focusEnd
                 ? 'file-preview-line file-preview-line-focus' : 'file-preview-line'}
             >
               {line}
@@ -82,12 +114,20 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   highlightLine,
   highlightEnd,
   sourceContext,
+  inline = false,
+  onAttach,
 }) => {
+  const paneRef = useRef<HTMLElement>(null);
+  const hasFile = file !== null;
+  useEffect(() => {
+    if (inline && hasFile) paneRef.current?.focus({ preventScroll: true });
+  }, [hasFile, inline]);
+
   const stats = useMemo(() => {
-    if (!file || !file.content) return null;
+    if (!file) return null;
     const bytes = new TextEncoder().encode(file.content).length;
     return {
-      lines: file.content.split('\n').length,
+      lines: splitSourceLines(file.content).length,
       size: formatBytes(bytes),
     };
   }, [file]);
@@ -98,8 +138,8 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   const name = segments[segments.length - 1] ?? file.path;
   const folder = segments.length > 1 ? segments.slice(0, -1).join('/') : '';
 
-  return (
-    <Dialog labelledBy="file-preview-title" onClose={onClose} size="wide">
+  const contents = (
+    <>
       <div className="modal-header file-preview-header">
         <div className="file-preview-heading">
           {folder && <span className="file-preview-folder">{folder}/</span>}
@@ -147,8 +187,19 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           )}
         </div>
       ) : (
-        <FilePreviewCode content={file.content} highlightLine={highlightLine} highlightEnd={highlightEnd} />
+        <FilePreviewCode key={file.fileId} content={file.content} highlightLine={highlightLine}
+          highlightEnd={highlightEnd} onAttach={onAttach} />
       )}
+    </>
+  );
+
+  return inline ? (
+    <aside className="chat-source-pane" aria-labelledby="file-preview-title" tabIndex={-1} ref={paneRef}>
+      {contents}
+    </aside>
+  ) : (
+    <Dialog labelledBy="file-preview-title" onClose={onClose} size="wide">
+      {contents}
     </Dialog>
   );
 };

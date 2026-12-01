@@ -6,6 +6,7 @@
  * The server emits `meta` (optional), `token`, `done` and `error` events.
  */
 import { refreshAccessToken } from './apiClient';
+import type { ChatAttachment } from '../pages/chat/types';
 export interface StreamHandlers {
   onMeta?: (citations: unknown[], userMessageId?: string) => void;
   onToken: (token: string) => void;
@@ -30,7 +31,7 @@ export const streamChatMessage = async (
   content: string,
   handlers: StreamHandlers,
   signal?: AbortSignal,
-  options?: { regenerate?: boolean; requestId?: string; replyToMessageId?: string },
+  options?: { regenerate?: boolean; requestId?: string; replyToMessageId?: string; attachment?: ChatAttachment },
 ): Promise<void> => {
   const callStream = (authToken?: string | null) =>
     fetch(`/api/projects/${projectId}/conversations/${conversationId}/messages/stream`, {
@@ -57,6 +58,10 @@ export const streamChatMessage = async (
   }
 
   if (!response.ok || !response.body) {
+    const error: unknown = await response.json().catch(() => null);
+    if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+      throw new Error(error.message);
+    }
     throw new Error(`Stream request failed with status ${response.status}`);
   }
 

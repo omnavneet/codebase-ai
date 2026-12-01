@@ -109,7 +109,11 @@ const ChatPage: React.FC = () => {
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(
     null,
   )
-  const closeCitation = useCallback(() => setSelectedCitation(null), [])
+  const citationOpener = useRef<HTMLElement | null>(null)
+  const closeCitation = useCallback(() => {
+    citationOpener.current = null
+    setSelectedCitation(null)
+  }, [])
   const [deepInvestigate, setDeepInvestigate] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     // Start collapsed on small screens where the sidebar overlays content
@@ -122,6 +126,7 @@ const ChatPage: React.FC = () => {
   // The scrollable conversation region. Owned here so MessageList can read the
   // user's scroll position when deciding whether to follow the answer.
   const chatBodyRef = useRef<HTMLDivElement>(null)
+  const sourceReturn = useRef<{ opener: HTMLElement | null; body: HTMLDivElement | null; scrollTop: number } | null>(null)
   // The composer's textarea, so the "/" shortcut can put the caret in it.
   const chatInputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -319,8 +324,11 @@ const ChatPage: React.FC = () => {
   const openFile = async (
     file: { fileId?: string; path?: string },
     highlight?: { line: number; end: number },
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null,
   ) => {
     if (!file.fileId || !projectId) return
+    const body = chatBodyRef.current
+    sourceReturn.current ??= { opener, body, scrollTop: body?.scrollTop ?? 0 }
     fileRequest.current?.abort()
     const request = new AbortController()
     fileRequest.current = request
@@ -353,13 +361,20 @@ const ChatPage: React.FC = () => {
   }
 
   const closeFile = useCallback(() => {
+    const origin = sourceReturn.current
+    sourceReturn.current = null
     fileRequest.current?.abort()
     setUploadTour(null)
     setFileHighlight(null)
     setSelectedFile(null)
     setFileLoading(false)
     setFileError("")
-  }, [])
+    if (origin) requestAnimationFrame(() => {
+      if (sourceReturn.current) return
+      origin.opener?.focus({ preventScroll: true })
+      if (isCompact && origin.body) origin.body.scrollTop = origin.scrollTop
+    })
+  }, [isCompact])
 
   const retryFile = () => {
     if (!selectedFile) return
@@ -417,8 +432,18 @@ const ChatPage: React.FC = () => {
   )
 
   const openCitation: CitationClickHandler = (path, startLine, endLine, fileId) => {
+    const opener = citationOpener.current
+    citationOpener.current = null
     setSelectedCitation(null)
-    void openFile({ fileId, path }, { line: startLine, end: endLine })
+    void openFile({ fileId, path }, { line: startLine, end: endLine }, opener ?? undefined)
+  }
+
+  const attachLines = (startLine: number, endLine: number) => {
+    if (!selectedFile || fileLoading || fileError) return
+    chat.setAttachment({ path: selectedFile.path, selection: { fileId: selectedFile.fileId, startLine, endLine } })
+    setDeepInvestigate(false)
+    if (isCompact) closeFile()
+    goToTab("chat")
   }
 
   const handleSelectSession = (sessionId: string) => {
@@ -435,21 +460,18 @@ const ChatPage: React.FC = () => {
     if (sidebarCollapsed) setSidebarCollapsed(false)
   }
 
-  /**
-   * Esc dismisses the topmost transient layer: the file and citation viewers
-   * first (the Dialog component closes those itself, so they are only
-   * detected here), then the answer-style panel and the shortcuts popover,
-   * then the overlay drawer on small screens.
-   */
   const closeTopLayer = useCallback((): boolean => {
-    // The Dialog owns these two — leave them to it.
-    if (selectedFile || selectedCitation) return false
+    if (selectedCitation || (selectedFile && isCompact)) return false
     if (styleEditorOpen) {
       setStyleEditorOpen(false)
       return true
     }
     if (shortcutsOpen) {
       setShortcutsOpen(false)
+      return true
+    }
+    if (selectedFile) {
+      closeFile()
       return true
     }
     if (isCompact && !sidebarCollapsed) {
@@ -459,6 +481,7 @@ const ChatPage: React.FC = () => {
     return false
   }, [
     selectedFile,
+    closeFile,
     selectedCitation,
     styleEditorOpen,
     shortcutsOpen,
@@ -496,7 +519,7 @@ const ChatPage: React.FC = () => {
   const showSidebar = SIDEBAR_MODES.includes(activeTab)
 
   return (
-    <div className="chat-container">
+    <div className={`chat-container${selectedFile && !isCompact ? " chat-with-source" : ""}`}>
       {/* The toolbar spans the whole shell — never the main column alone —
           so its horizontal position is identical whether or not the current
           mode renders a sidebar. Only the grid columns below react to it. */}
@@ -572,7 +595,10 @@ const ChatPage: React.FC = () => {
                   messages={chat.messages}
                   loading={chat.loading}
                   error={chat.error}
-                  onCitationClick={setSelectedCitation}
+                  onCitationClick={(citation, opener) => {
+                    citationOpener.current = opener
+                    setSelectedCitation(citation)
+                  }}
                   onOpenCitation={openCitation}
                   getCitationVersion={getCitationVersion}
                   scrollContainerRef={chatBodyRef}
@@ -594,6 +620,8 @@ const ChatPage: React.FC = () => {
               onToggleDeep={() => setDeepInvestigate((prev) => !prev)}
               contextPercent={chat.contextPercent}
               onOpenStyle={() => setStyleEditorOpen(true)}
+              attachment={chat.attachment}
+              onRemoveAttachment={() => chat.setAttachment(null)}
             />}
           </>
         ) : (
@@ -650,6 +678,7 @@ const ChatPage: React.FC = () => {
 
       <FilePreview
         file={selectedFile}
+        inline={!isCompact}
         loading={fileLoading}
         error={fileError}
         highlightLine={fileHighlight?.line}
@@ -663,6 +692,7 @@ const ChatPage: React.FC = () => {
         )}
         onRetry={retryFile}
         onClose={closeFile}
+        onAttach={attachLines}
       />
     </div>
   )

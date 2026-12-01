@@ -10,7 +10,7 @@ interface MessageListProps {
   loading: boolean
   /** Terminal reason from a failed stream; rendered with a Retry action. */
   error?: string
-  onCitationClick: (citation: Citation) => void
+  onCitationClick: (citation: Citation, opener: HTMLButtonElement) => void
   onOpenCitation: CitationClickHandler
   getCitationVersion: (citation: Citation) => CitationVersion
   /**
@@ -251,7 +251,7 @@ const MessageList: React.FC<MessageListProps> = ({
                         type="button"
                         key={`${message.id}-citation-${idx}`}
                         className="citation-chip"
-                        onClick={() => onCitationClick(citation)}
+                        onClick={event => onCitationClick(citation, event.currentTarget)}
                         title={`View ${citation.file_path || 'source file'} in context`}
                       >
                         <span className="citation-icon">

@@ -3,7 +3,7 @@ import apiClient from "../../services/apiClient"
 import { streamChatMessage } from "../../services/streamChat"
 import { streamAgent, type AgentStreamResult } from "../../services/streamAgent"
 import { useToast } from "../../context/ToastContext"
-import type { Citation, Investigation, Message, Session } from "./types"
+import type { ChatAttachment, Citation, DraftAttachment, Investigation, Message, Session } from "./types"
 
 /** Inactivity budget for one send: watchdog abort and stale-lock recovery. */
 const SEND_IDLE_MS = 45000
@@ -33,6 +33,7 @@ export function useChat(projectId: string | undefined) {
   const [activeConversation, setActiveConversation] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
+  const [attachment, setAttachment] = useState<DraftAttachment | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [conversationsLoading, setConversationsLoading] = useState(false)
@@ -81,6 +82,7 @@ export function useChat(projectId: string | undefined) {
       setConversations([])
       setActiveConversation(null)
       setMessages([])
+      setAttachment(null)
       setError("")
     }
   }, [projectId])
@@ -134,6 +136,7 @@ export function useChat(projectId: string | undefined) {
     setLoading(false)
     setActiveConversation(localId)
     setMessages([])
+    setAttachment(null)
     setError("")
     setRenamingSessionId(null)
     return localId
@@ -151,6 +154,7 @@ export function useChat(projectId: string | undefined) {
     historyAbortRef.current?.abort()
     setHistoryError("")
     setMessages([])
+    setAttachment(null)
     setLoading(false)
     setActiveConversation(conversationId)
     setError("")
@@ -351,6 +355,7 @@ export function useChat(projectId: string | undefined) {
     question: string
     deep: boolean
     replyToMessageId?: string
+    attachment?: ChatAttachment
   }
 
   const runQuery = async (request: RunRequest, retrying = false) => {
@@ -379,6 +384,9 @@ export function useChat(projectId: string | undefined) {
       const conversationId = await ensureConversation(controller.signal)
       if (!conversationId || !current()) return
       setInput("")
+      if (request.attachment && !request.replyToMessageId && !retrying) {
+        setAttachment(draft => draft?.selection === request.attachment ? null : draft)
+      }
       pendingRequestRef.current = request
 
       if (retrying) baseline = baseline.filter(message => message.id !== assistantId)
@@ -452,7 +460,7 @@ export function useChat(projectId: string | undefined) {
             }
           },
           onError: reportError,
-        }, controller.signal, options)
+        }, controller.signal, { ...options, attachment: request.attachment })
       }
 
       if (committed && current()) {
@@ -513,12 +521,16 @@ export function useChat(projectId: string | undefined) {
     if (lastUser.id.startsWith("temp-")) return
     await runQuery({
       requestId: crypto.randomUUID(), question: lastUser.content,
-      deep: Boolean(options?.deep), replyToMessageId: lastUser.id,
+      deep: !lastUser.attachment && Boolean(options?.deep), replyToMessageId: lastUser.id,
+      attachment: lastUser.attachment ?? undefined,
     })
   }
 
   const sendQuery = async (queryText: string, options?: { deep?: boolean }) =>
-    runQuery({ requestId: crypto.randomUUID(), question: queryText.trim(), deep: Boolean(options?.deep) })
+    runQuery({
+      requestId: crypto.randomUUID(), question: queryText.trim(),
+      deep: !attachment && Boolean(options?.deep), attachment: attachment?.selection,
+    })
 
   // Retry the conversations fetch after a load failure.
   const retryConversations = () => {
@@ -532,6 +544,8 @@ export function useChat(projectId: string | undefined) {
     messages,
     input,
     setInput,
+    attachment,
+    setAttachment,
     loading,
     error,
     historyLoading,

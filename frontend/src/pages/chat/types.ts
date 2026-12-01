@@ -22,11 +22,23 @@ export interface Investigation {
   truncated?: boolean
 }
 
+export interface ChatAttachment {
+  fileId: string
+  startLine: number
+  endLine: number
+}
+
+export interface DraftAttachment {
+  path: string
+  selection: ChatAttachment
+}
+
 export interface Message {
   id: string
   role: "user" | "assistant"
   content: string
   citations?: Citation[]
+  attachment?: ChatAttachment | null
   createdAt: string
   /** Populated when the message came from a Deep investigate run. */
   investigation?: Investigation
