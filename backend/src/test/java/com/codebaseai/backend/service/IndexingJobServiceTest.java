@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -115,7 +116,27 @@ class IndexingJobServiceTest {
         assertThat(result.getId()).isEqualTo(existing.getId());
         verify(projectRepository, never()).save(any());
         verify(indexingJobRepository, never()).save(any());
-        verify(storageService, never()).storeJobUpload(any(), any(), any());
+        verify(storageService, never()).storeJobArchive(any(), any(), any());
+    }
+
+    @Test
+    void repeatedGitHubCommitQueuesOneJobEvenIfArchiveBytesChange(@TempDir Path temp) throws Exception {
+        String sha = "abcde".repeat(8);
+        Path zip = Files.writeString(temp.resolve("repo.zip"), "first archive");
+        var archive = new GitHubArchiveService.Archive(sha, zip);
+        UUID projectId = testProject.getId();
+        when(projectRepository.findByIdForUpdate(projectId)).thenReturn(Optional.of(testProject));
+
+        IndexingJob first = service.enqueueGitHubArchive(projectId, testUser.getId(), archive);
+        when(indexingJobRepository.findFirstByProjectIdOrderByCreatedAtDesc(projectId)).thenReturn(Optional.of(first));
+        Files.writeString(zip, "repacked archive");
+        IndexingJob second = service.enqueueGitHubArchive(projectId, testUser.getId(), archive);
+
+        assertThat(second).isSameAs(first);
+        assertThat(first.getCommitSha()).isEqualTo(sha);
+        assertThat(testProject.getPublishedCommitSha()).isNull();
+        verify(indexingJobRepository, times(1)).save(any());
+        verify(storageService, times(1)).storeJobArchive(any(), eq(projectId), any());
     }
 
     @Test
@@ -133,7 +154,7 @@ class IndexingJobServiceTest {
 
         assertThat(created.getUploadId()).isNotNull();
         assertThat(created.getContentHash()).isNotEqualTo(latest.getContentHash());
-        verify(storageService).storeJobUpload(file, testProject.getId(), created.getUploadId());
+        verify(storageService).storeJobArchive(file.getResource(), testProject.getId(), created.getUploadId());
     }
 
     @Test
@@ -151,7 +172,7 @@ class IndexingJobServiceTest {
         IndexingJob created = service.createOrGetJob(testProject.getId(), testUser.getId(), file);
 
         assertThat(created.getUploadId()).isNotNull();
-        verify(storageService).storeJobUpload(file, testProject.getId(), created.getUploadId());
+        verify(storageService).storeJobArchive(file.getResource(), testProject.getId(), created.getUploadId());
     }
 
     @Test
@@ -175,7 +196,7 @@ class IndexingJobServiceTest {
         assertThat(result.getStatus()).isEqualTo(IndexingJob.QUEUED);
         assertThat(result.getProgressPercent()).isEqualTo(0);
         assertThat(result.getUploadId()).isNotNull();
-        verify(storageService).storeJobUpload(file, testProject.getId(), result.getUploadId());
+        verify(storageService).storeJobArchive(file.getResource(), testProject.getId(), result.getUploadId());
         verify(indexingJobRepository).save(result);
     }
 

@@ -61,6 +61,37 @@ class IndexingJobStateServiceTest {
     }
 
     @Test
+    void failedReplacementKeepsPublishedGitHubGenerationAndZipPublicationClearsSha() {
+        UUID projectId = UUID.randomUUID();
+        UUID generation = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        Project project = new Project();
+        IndexingJob first = staleJob(projectId, jobId, 1);
+        String sha = "a".repeat(40);
+        first.setCommitSha(sha);
+        when(projects.findByIdForUpdate(projectId)).thenReturn(Optional.of(project));
+        when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(first));
+
+        assertThat(service.publish(projectId, jobId, "expired-worker", generation, 3, 120)).isTrue();
+        assertThat(project.getPublishedCommitSha()).isEqualTo(sha);
+        IndexingJob replacement = staleJob(projectId, UUID.randomUUID(), 1);
+        replacement.setCommitSha("b".repeat(40));
+        when(jobs.findByIdForUpdate(replacement.getId())).thenReturn(Optional.of(replacement));
+        service.failOwned(projectId, replacement.getId(), "expired-worker", "Invalid archive", true);
+
+        assertThat(replacement.getStatus()).isEqualTo(IndexingJob.ERROR);
+        assertThat(project.getStatus()).isEqualTo("ready");
+        assertThat(project.getActiveGenerationId()).isEqualTo(generation);
+        assertThat(project.getPublishedCommitSha()).isEqualTo(sha);
+        assertThat(project.getFileCount()).isEqualTo(3);
+
+        IndexingJob zip = staleJob(projectId, UUID.randomUUID(), 1);
+        when(jobs.findByIdForUpdate(zip.getId())).thenReturn(Optional.of(zip));
+        assertThat(service.publish(projectId, zip.getId(), "expired-worker", UUID.randomUUID(), 1, 20)).isTrue();
+        assertThat(project.getPublishedCommitSha()).isNull();
+    }
+
+    @Test
     void staleLeaseRetriesWithinAttemptLimit() {
         UUID projectId = UUID.randomUUID();
         UUID jobId = UUID.randomUUID();

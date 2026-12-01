@@ -13,10 +13,22 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.codebaseai.backend.config.AppProperties;
 
 class ZipExtractionServiceTest {
+
+    @Test
+    void githubImportsUseRepositoryRelativePaths(@TempDir Path temp) throws IOException {
+        Path zip = temp.resolve("repository.zip");
+        writeZip(zip, "sample-commit/src/App.java", "sample-commit/.env");
+        var service = new ZipExtractionService(new AppProperties());
+        List<ZipExtractionService.ExtractedFile> files = service.extractZip(zip, temp.resolve("import"), true);
+        assertEquals(List.of("src/App.java"), paths(files));
+        assertTrue(Files.exists(temp.resolve("import/src/App.java")));
+        assertEquals(List.of("sample-commit/src/App.java"), paths(service.extractZip(zip, temp.resolve("upload"))));
+    }
 
     @Test
     void rejectsAnOversizedSourceFile() throws IOException {
