@@ -3,6 +3,7 @@ import type { Citation, Message } from './types'
 import MarkdownAnswer from '../../components/MarkdownAnswer'
 import type { CitationClickHandler } from '../../components/citationUtils'
 import { copyText } from '../../utils/clipboard'
+import { citationVersionLabels, type CitationVersion } from './useCitationVersions'
 
 interface MessageListProps {
   messages: Message[]
@@ -11,6 +12,7 @@ interface MessageListProps {
   error?: string
   onCitationClick: (citation: Citation) => void
   onOpenCitation: CitationClickHandler
+  getCitationVersion: (citation: Citation) => CitationVersion
   /**
    * Scroll container owned by the workspace. Passing it in lets auto-scroll
    * respect where the user has scrolled to instead of yanking the view down
@@ -64,6 +66,7 @@ const MessageList: React.FC<MessageListProps> = ({
   error,
   onCitationClick,
   onOpenCitation,
+  getCitationVersion,
   scrollContainerRef,
   onRetry,
   onRegenerate,
@@ -259,6 +262,9 @@ const MessageList: React.FC<MessageListProps> = ({
                         </span>
                         <span className="citation-lines">
                           L{citation.start_line}–{citation.end_line}
+                        </span>
+                        <span className="citation-version">
+                          {citationVersionLabels[getCitationVersion(citation).status]}
                         </span>
                       </button>
                     ))}

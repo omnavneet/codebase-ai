@@ -9,6 +9,7 @@ import WorkspaceMode from "../components/WorkspaceMode"
 import type { CitationClickHandler } from "../components/citationUtils"
 import { getApiErrorMessage } from "../utils/apiError"
 import { useChat } from "./chat/useChat"
+import { useCitationVersions } from "./chat/useCitationVersions"
 import ChatSidebar from "./chat/ChatSidebar"
 import ChatHeader from "./chat/ChatHeader"
 import ChatEmptyState from "./chat/ChatEmptyState"
@@ -70,6 +71,7 @@ const ChatPage: React.FC = () => {
   const navigate = useNavigate()
 
   const chat = useChat(projectId)
+  const getCitationVersion = useCitationVersions(projectId, chat.messages)
 
   const [projectName, setProjectName] = useState("")
   const [projectStatus, setProjectStatus] = useState("")
@@ -107,6 +109,7 @@ const ChatPage: React.FC = () => {
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(
     null,
   )
+  const closeCitation = useCallback(() => setSelectedCitation(null), [])
   const [deepInvestigate, setDeepInvestigate] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     // Start collapsed on small screens where the sidebar overlays content
@@ -571,6 +574,7 @@ const ChatPage: React.FC = () => {
                   error={chat.error}
                   onCitationClick={setSelectedCitation}
                   onOpenCitation={openCitation}
+                  getCitationVersion={getCitationVersion}
                   scrollContainerRef={chatBodyRef}
                   onRetry={chat.retry}
                   onRegenerate={() => void chat.regenerate({ deep: deepInvestigate })}
@@ -633,11 +637,16 @@ const ChatPage: React.FC = () => {
         />
       )}
 
-      <CitationModal
-        citation={selectedCitation}
-        onClose={() => setSelectedCitation(null)}
-        onOpenFile={openCitation}
-      />
+      {projectId && selectedCitation && (
+        <CitationModal
+          key={projectId}
+          projectId={projectId}
+          citation={selectedCitation}
+          version={getCitationVersion(selectedCitation)}
+          onClose={closeCitation}
+          onOpenFile={openCitation}
+        />
+      )}
 
       <FilePreview
         file={selectedFile}

@@ -60,6 +60,20 @@ until the project is deleted so saved citations can open the original source.
 Project deletion queues those versions for cleanup, and the worker retries
 generation storage deletions that fail.
 
+An answer's **Sources** show whether each cited file changed, was removed from
+the index, or is unchanged. Open a source and choose **Compare versions** to
+see the cited lines beside the file from the compared index. The displayed
+versions stay pinned while the comparison is open.
+
+`POST /api/projects/{projectId}/files/comparisons` accepts `fileIds` as an array
+of up to 200 original file UUIDs. It compares their stored paths and hashes
+against one published generation and returns `currentGenerationId` and one
+result per requested ID, in order. Each result gives the status and any
+available original generation ID, original file ID, and current file ID.
+Missing, foreign-project, and unpublished IDs return `VERSION_UNAVAILABLE`
+without file metadata. Use the returned file IDs with the file-content endpoint
+to read the pinned versions.
+
 **Explain and Debug are fixed pipelines; only Deep investigate is an agent
 loop.** Explain and Debug run one retrieval and one model call, so they are
 fast and reproducible; only Deep investigate lets the model call tools for

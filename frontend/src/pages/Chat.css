@@ -1556,6 +1556,12 @@
   max-width: 34ch;
 }
 
+.citation-version {
+  font-size: var(--text-2xs);
+  color: var(--m3-on-surface-variant);
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .citation-path {
     max-width: 18ch;

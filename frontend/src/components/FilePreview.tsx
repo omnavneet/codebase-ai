@@ -33,6 +33,46 @@ const closeIcon = (
   </svg>
 );
 
+export function FilePreviewCode({ content, highlightLine, highlightEnd }: {
+  content: string;
+  highlightLine?: number;
+  highlightEnd?: number;
+}) {
+  const contentLines = useMemo(() => (content ? content.split('\n') : []), [content]);
+  const codeRef = useRef<HTMLPreElement>(null);
+  const requestedEnd = highlightEnd ?? highlightLine ?? 0;
+  const invalidRange = highlightLine != null &&
+    (!Number.isSafeInteger(highlightLine) || !Number.isSafeInteger(requestedEnd) ||
+      highlightLine < 1 || requestedEnd < highlightLine || requestedEnd > contentLines.length);
+  const focusStart = invalidRange ? 0 : highlightLine ?? 0;
+
+  useEffect(() => {
+    if (!focusStart) return;
+    const target = codeRef.current?.querySelector<HTMLElement>(`[data-line="${focusStart}"]`);
+    target?.scrollIntoView({ block: 'center' });
+  }, [focusStart, content]);
+
+  return (
+    <>
+      {invalidRange && <p role="status">The cited line range is unavailable in this file.</p>}
+      <pre className="file-preview-code" ref={codeRef} tabIndex={0}>
+        {focusStart > 0 ? contentLines.map((line, index) => (
+          <React.Fragment key={index}>
+            <span
+              data-line={index + 1}
+              className={index + 1 >= focusStart && index + 1 <= requestedEnd
+                ? 'file-preview-line file-preview-line-focus' : 'file-preview-line'}
+            >
+              {line}
+            </span>
+            {index < contentLines.length - 1 ? '\n' : ''}
+          </React.Fragment>
+        )) : content}
+      </pre>
+    </>
+  );
+}
+
 const FilePreview: React.FC<FilePreviewProps> = ({
   file,
   loading = false,
@@ -52,30 +92,6 @@ const FilePreview: React.FC<FilePreviewProps> = ({
     };
   }, [file]);
 
-  const contentLines = useMemo(
-    () => (file?.content ? file.content.split('\n') : []),
-    [file],
-  );
-  const codeRef = useRef<HTMLPreElement>(null);
-
-  const requestedEnd = highlightEnd ?? highlightLine ?? 0;
-  const invalidRange = highlightLine != null &&
-    (!Number.isSafeInteger(highlightLine) || !Number.isSafeInteger(requestedEnd) ||
-      highlightLine < 1 || requestedEnd < highlightLine || requestedEnd > contentLines.length);
-  const focusStart = invalidRange ? 0 : highlightLine ?? 0;
-  const focusEnd = focusStart > 0 ? requestedEnd : 0;
-
-  // Bring the cited line into view once the content it lives in has rendered
-  // (the <pre> is its own scroll container). focusStart only becomes > 0
-  // when that content has actually arrived.
-  useEffect(() => {
-    if (!focusStart || loading || error) return;
-    const target = codeRef.current?.querySelector<HTMLElement>(
-      `[data-line="${focusStart}"]`,
-    );
-    target?.scrollIntoView({ block: 'center' });
-  }, [focusStart, loading, error]);
-
   if (!file) return null;
 
   const segments = file.path.split('/');
@@ -84,7 +100,6 @@ const FilePreview: React.FC<FilePreviewProps> = ({
 
   return (
     <Dialog labelledBy="file-preview-title" onClose={onClose} size="wide">
-      {!loading && !error && invalidRange && <p role="status">The cited line range is unavailable in this file.</p>}
       <div className="modal-header file-preview-header">
         <div className="file-preview-heading">
           {folder && <span className="file-preview-folder">{folder}/</span>}
@@ -131,29 +146,8 @@ const FilePreview: React.FC<FilePreviewProps> = ({
             </button>
           )}
         </div>
-      ) : focusStart > 0 ? (
-        // Citation open: render line by line so the cited range can be
-        // highlighted and scrolled to. Newlines stay as text between the
-        // spans, so the copied/selected text matches the file exactly.
-        <pre className="file-preview-code" ref={codeRef}>
-          {contentLines.map((line, index) => (
-            <React.Fragment key={index}>
-              <span
-                data-line={index + 1}
-                className={
-                  index + 1 >= focusStart && index + 1 <= focusEnd
-                    ? 'file-preview-line file-preview-line-focus'
-                    : 'file-preview-line'
-                }
-              >
-                {line}
-              </span>
-              {index < contentLines.length - 1 ? '\n' : ''}
-            </React.Fragment>
-          ))}
-        </pre>
       ) : (
-        <pre className="file-preview-code">{file.content}</pre>
+        <FilePreviewCode content={file.content} highlightLine={highlightLine} highlightEnd={highlightEnd} />
       )}
     </Dialog>
   );
