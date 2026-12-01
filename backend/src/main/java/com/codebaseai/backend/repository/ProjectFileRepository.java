@@ -1,5 +1,6 @@
 package com.codebaseai.backend.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,6 +18,15 @@ public interface ProjectFileRepository extends JpaRepository<ProjectFile, UUID> 
     List<ProjectFile> findByProjectIdAndGenerationId(UUID projectId, UUID generationId);
 
     List<ProjectFile> findTop2ByProjectIdAndGenerationIdAndPath(UUID projectId, UUID generationId, String path);
+
+    @Query(value = """
+            SELECT f.* FROM files f
+            JOIN published_generations g ON g.project_id = f.project_id AND g.generation_id = f.generation_id
+            WHERE f.project_id = :projectId AND f.id IN (:fileIds)
+            """, nativeQuery = true)
+    List<ProjectFile> findPublishedFiles(@Param("projectId") UUID projectId, @Param("fileIds") Collection<UUID> fileIds);
+
+    List<ProjectFile> findByProjectIdAndGenerationIdAndPathIn(UUID projectId, UUID generationId, Collection<String> paths);
 
     @Transactional
     @Modifying

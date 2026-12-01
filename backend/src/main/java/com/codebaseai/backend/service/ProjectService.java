@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,6 +20,9 @@ import com.codebaseai.backend.dto.ProjectResponse;
 import com.codebaseai.backend.dto.ProjectSettingsRequest;
 import com.codebaseai.backend.dto.ProjectSettingsResponse;
 import com.codebaseai.backend.dto.UploadTourResponse;
+import com.codebaseai.backend.dto.FileComparisonResponse;
+import com.codebaseai.backend.dto.FileComparisonResponse.FileComparison;
+import com.codebaseai.backend.dto.FileComparisonResponse.Status;
 import com.codebaseai.backend.model.CodeChunk;
 import com.codebaseai.backend.model.Project;
 import com.codebaseai.backend.model.ProjectFile;
@@ -310,6 +314,44 @@ public class ProjectService {
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read file", e);
         }
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public FileComparisonResponse compareFiles(UUID projectId, UUID userId, List<UUID> fileIds) {
+        UUID activeGenerationId = getOwnedProject(projectId, userId).getActiveGenerationId();
+        UUID currentGenerationId = activeGenerationId != null
+                && projectRepository.isGenerationPublished(projectId, activeGenerationId) ? activeGenerationId : null;
+
+        Map<UUID, ProjectFile> originals = new HashMap<>();
+        for (ProjectFile file : projectFileRepository.findPublishedFiles(projectId, fileIds)) {
+            originals.put(file.getId(), file);
+        }
+        var paths = originals.values().stream().map(ProjectFile::getPath).collect(Collectors.toSet());
+        Map<String, List<ProjectFile>> currentFiles = currentGenerationId == null || paths.isEmpty() ? Map.of()
+                : projectFileRepository.findByProjectIdAndGenerationIdAndPathIn(projectId, currentGenerationId, paths)
+                        .stream().collect(Collectors.groupingBy(ProjectFile::getPath));
+
+        List<FileComparison> comparisons = new ArrayList<>();
+        for (UUID fileId : fileIds) {
+            ProjectFile original = originals.get(fileId);
+            if (original == null) {
+                comparisons.add(new FileComparison(fileId, Status.VERSION_UNAVAILABLE, null, null, null, null));
+                continue;
+            }
+            List<ProjectFile> matches = currentFiles.getOrDefault(original.getPath(), List.of());
+            ProjectFile current = matches.size() == 1 ? matches.get(0) : null;
+            Status status;
+            if (currentGenerationId == null || matches.size() > 1) {
+                status = Status.VERSION_UNAVAILABLE;
+            } else if (current == null) {
+                status = Status.REMOVED;
+            } else {
+                status = original.getContentHash().equals(current.getContentHash()) ? Status.UNCHANGED : Status.CHANGED;
+            }
+            comparisons.add(new FileComparison(fileId, status, original.getPath(), original.getGenerationId(),
+                    original.getId(), current == null ? null : current.getId()));
+        }
+        return new FileComparisonResponse(currentGenerationId, comparisons);
     }
 
     public List<Map<String, Object>> searchCode(UUID projectId, String query, UUID userId) {

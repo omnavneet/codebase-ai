@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.codebaseai.backend.dto.CreateProjectRequest;
+import com.codebaseai.backend.dto.FileComparisonResponse;
 import com.codebaseai.backend.dto.IndexingJobResponse;
 import com.codebaseai.backend.dto.ProjectResponse;
 import com.codebaseai.backend.dto.SearchRequest;
@@ -31,6 +32,8 @@ import com.codebaseai.backend.service.IndexingJobService;
 import com.codebaseai.backend.service.ProjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import lombok.RequiredArgsConstructor;
@@ -120,6 +123,14 @@ public class ProjectController {
             @PathVariable UUID fileId) {
         UUID userId = getCurrentUserId();
         return ResponseEntity.ok(projectService.getFileContent(projectId, fileId, userId));
+    }
+
+    public record FileComparisonRequest(@NotEmpty @Size(max = 200) List<@NotNull UUID> fileIds) {}
+
+    @PostMapping("/{projectId}/files/comparisons")
+    public ResponseEntity<FileComparisonResponse> compareFiles(
+            @PathVariable UUID projectId, @Valid @RequestBody FileComparisonRequest request) {
+        return ResponseEntity.ok(projectService.compareFiles(projectId, getCurrentUserId(), request.fileIds()));
     }
 
     @PostMapping("/{projectId}/search")
