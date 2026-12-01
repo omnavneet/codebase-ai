@@ -34,7 +34,7 @@ const errorIcon = (
   </svg>
 );
 
-type ProgressStage = 'idle' | 'uploading' | 'chunking' | 'embedding' | 'running' | 'ready' | 'error' | 'stopped';
+type ProgressStage = 'idle' | 'uploading' | 'importing' | 'chunking' | 'embedding' | 'running' | 'ready' | 'error' | 'stopped';
 
 interface ProgressBarProps {
   /** Current stage of the operation */
@@ -96,6 +96,8 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     switch (s) {
       case 'uploading':
         return 'Uploading archive…';
+      case 'importing':
+        return 'Fetching repository from GitHub…';
       case 'chunking':
         return 'Chunking files…';
       case 'embedding':

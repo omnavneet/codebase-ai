@@ -92,6 +92,26 @@
               background-color var(--m3-duration-short) var(--m3-ease-out);
 }
 
+.import-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+}
+
+.import-source label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.import-source input {
+  accent-color: var(--m3-primary);
+}
+
 .upload-area:hover:not(:disabled),
 .upload-area.dragging {
   border-color: var(--m3-primary);

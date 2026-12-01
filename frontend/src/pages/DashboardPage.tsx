@@ -19,6 +19,7 @@ interface Project {
   latestJobId?: string | null;
   latestJobStatus?: 'queued' | 'processing' | 'ready' | 'error' | 'cancelled' | null;
   indexingProgressPercent?: number | null;
+  publishedCommitSha?: string | null;
   createdAt: string;
   updatedAt?: string;
 }
@@ -63,6 +64,10 @@ const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [uploadProject, setUploadProject] = useState<Project | undefined>();
+  const closeImport = useCallback(() => {
+    setShowModal(false);
+    setUploadProject(undefined);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
@@ -76,6 +81,7 @@ const DashboardPage: React.FC = () => {
   // True once a list has been received; keeps a failed background poll from
   // replacing good data with an error panel.
   const hasProjectsRef = useRef(false);
+  const listRequest = useRef(0);
 
   
   const menuRef = useRef<HTMLDivElement>(null);
@@ -87,15 +93,17 @@ const DashboardPage: React.FC = () => {
    * flicker every few seconds.
    */
   const fetchProjects = useCallback(async (options?: { silent?: boolean }) => {
+    const request = ++listRequest.current;
     if (!options?.silent) setLoading(true);
     try {
       const res = await apiClient.get('/projects');
+      if (request !== listRequest.current) return;
       setProjects(sortProjects(res.data));
       hasProjectsRef.current = true;
       setLoadError(null);
     } catch (err) {
       // Only report a load failure when there is nothing on screen to keep.
-      if (!hasProjectsRef.current) {
+      if (request === listRequest.current && !hasProjectsRef.current) {
         setLoadError(
           getApiErrorMessage(err, 'Something went wrong while loading your projects.'),
         );
@@ -293,7 +301,7 @@ const DashboardPage: React.FC = () => {
         ) : projects.length === 0 ? (
           <StateView
             variant="empty"
-            message="No projects yet. Upload a ZIP to start."
+            message="Create your first project from a ZIP or a public GitHub repository."
             action={{
               label: 'Create Project',
               onClick: () => setShowModal(true),
@@ -350,12 +358,18 @@ const DashboardPage: React.FC = () => {
                         ? 'Open the project'
                         : isIndexing
                         ? 'Project is still indexing — click to see progress'
-                        : 'Choose an archive to upload'
+                        : 'Choose a codebase to index'
                     }
                   >
                     {project.name}
                   </button>
                   <div className="project-row-meta">
+                    {project.publishedCommitSha && (
+                      <details className="project-commit" onClick={event => event.stopPropagation()}>
+                        <summary>Published <code>{project.publishedCommitSha.slice(0, 7)}</code></summary>
+                        <code>{project.publishedCommitSha}</code>
+                      </details>
+                    )}
                     {(project.status !== 'ready' || isIndexing) && (
                       <span
                         className={`status-pill status-${isIndexing ? 'processing' : project.status}`}
@@ -378,27 +392,13 @@ const DashboardPage: React.FC = () => {
                         View progress
                       </button>
                     )}
-                    {uploadFailed || (project.status === 'pending' && !isIndexing) ? (
-                      <>
-                        {uploadFailed && <span
-                          className={`project-row-error${isCancelled ? ' project-row-error-neutral' : ''}`}
-                          title={project.errorMessage || undefined}
-                        >
-                          {project.errorMessage || (isCancelled ? 'Indexing cancelled' : 'Indexing failed')}
-                        </span>}
-                        <button
-                          type="button"
-                          className="ui-btn ui-btn-neutral ui-btn-sm"
-                          onClick={event => {
-                            event.stopPropagation();
-                            setUploadProject(project);
-                            setShowModal(true);
-                          }}
-                        >
-                          {uploadFailed ? 'Upload again' : 'Upload archive'}
-                        </button>
-                      </>
-                    ) : (
+                    {uploadFailed && (
+                      <span className={`project-row-error${isCancelled ? ' project-row-error-neutral' : ''}`}
+                        title={project.errorMessage || undefined}>
+                        {project.errorMessage || (isCancelled ? 'Indexing cancelled' : 'Indexing failed')}
+                      </span>
+                    )}
+                    {!uploadFailed && (project.status !== 'pending' || isIndexing) && (
                       <>
                         <span>{project.fileCount || 0} files</span>
                         <span>
@@ -408,6 +408,16 @@ const DashboardPage: React.FC = () => {
                           )}
                         </span>
                       </>
+                    )}
+                    {!isIndexing && (
+                      <button type="button" className="ui-btn ui-btn-neutral ui-btn-sm"
+                        onClick={event => {
+                          event.stopPropagation();
+                          setUploadProject(project);
+                          setShowModal(true);
+                        }}>
+                        {uploadFailed ? 'Retry import' : project.status === 'ready' ? 'Re-index' : 'Import codebase'}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -472,10 +482,7 @@ const DashboardPage: React.FC = () => {
       {showModal && (
         <NewProjectModal
           project={uploadProject}
-          onClose={() => {
-            setShowModal(false);
-            setUploadProject(undefined);
-          }}
+          onClose={closeImport}
           onCreated={() => fetchProjects({ silent: true })}
           onUploaded={() => fetchProjects({ silent: true })}
         />

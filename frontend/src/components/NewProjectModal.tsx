@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useCallback, useState, useRef } from 'react';
 import apiClient from '../services/apiClient';
 import { getApiErrorMessage } from '../utils/apiError';
 import Dialog from './Dialog';
@@ -23,23 +23,17 @@ const uploadIcon = (
   </svg>
 );
 
-/**
- * Creates a project and uploads its archive.
- *
- * The dialog shell (Escape to dismiss, focus trapping, scroll lock, focus
- * return) is delegated to `Dialog`; everything here is the form and the
- * upload feedback for a two-step operation — create, then upload. As soon as
- * the backend accepts the upload (202) the dialog closes: indexing runs in
- * the background and the dashboard card shows its progress.
- */
 const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, onCreated, project }) => {
   const [name, setName] = useState(project?.name ?? '');
   const [projectId, setProjectId] = useState(project?.id);
   const [file, setFile] = useState<File | null>(null);
+  const [source, setSource] = useState<'zip' | 'github'>('zip');
+  const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const closeWhenIdle = useCallback(() => { if (!loading) onClose(); }, [loading, onClose]);
 
   /** Validation lives in one place so picking and dropping behave identically. */
   const acceptFile = (selectedFile: File | undefined | null) => {
@@ -69,8 +63,12 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
       return;
     }
 
-    if (!file) {
+    if (source === 'zip' && !file) {
       setError('Please select a ZIP file');
+      return;
+    }
+    if (source === 'github' && !/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/?$/i.test(url.trim())) {
+      setError('Enter a repository URL such as https://github.com/owner/repository.');
       return;
     }
 
@@ -86,34 +84,31 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
         onCreated?.();
       }
 
-      // Upload ZIP — the backend answers 202 Accepted as soon as the job is
-      // queued. Indexing continues in the background: close immediately and
-      // let the dashboard card report progress (no navigation to chat).
-      const formData = new FormData();
-      formData.append('file', file);
-
-      await apiClient.post(`/projects/${pid}/upload`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      if (source === 'github') {
+        await apiClient.post(`/projects/${pid}/import/github`, { url: url.trim() });
+      } else if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        await apiClient.post(`/projects/${pid}/upload`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+      }
 
       onUploaded?.();
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, pid ? 'Failed to upload the archive' : 'Failed to create project'));
+      setError(getApiErrorMessage(err, pid ? 'Could not import the codebase' : 'Failed to create project'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog labelledBy="new-project-title" onClose={() => { if (!loading) onClose(); }}>
+    <Dialog labelledBy="new-project-title" onClose={closeWhenIdle}>
       <div className="modal-header">
         <h2 className="modal-title" id="new-project-title">
-          {projectId ? 'Upload archive' : 'New project'}
+          {projectId ? 'Import codebase' : 'New project'}
         </h2>
-        <p className="modal-subtitle">
-          Upload a ZIP of the codebase. Indexing starts immediately after upload.
-        </p>
       </div>
 
       <form className="modal-form" onSubmit={handleSubmit}>
@@ -137,45 +132,65 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
           />
         </div>
 
-        <div className="form-group">
-          <span className="form-label" id="zip-label">
-            Codebase archive
-          </span>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".zip"
-            onChange={handleFileSelect}
-            className="sr-only"
-            aria-labelledby="zip-label"
-          />
-          <button
-            type="button"
-            className={`upload-area ${dragActive ? 'dragging' : ''}`}
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragActive(true);
-            }}
-            onDragLeave={() => setDragActive(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragActive(false);
-              acceptFile(event.dataTransfer.files?.[0]);
-            }}
-            disabled={loading}
-          >
-            <span className="upload-icon" aria-hidden="true">
-              {uploadIcon}
-            </span>
-            <span className="upload-text">{file ? file.name : 'Choose a ZIP, or drop one here'}</span>
-            <span className="upload-hint">
-              {file
-                ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ready to upload`
-                : 'ZIP only · up to 50 MB'}
-            </span>
-          </button>
-        </div>
+        <fieldset className="import-source" disabled={loading}>
+          <legend className="form-label">Codebase source</legend>
+          {(['zip', 'github'] as const).map(option => (
+            <label key={option}>
+              <input type="radio" name="source" value={option} checked={source === option}
+                onChange={() => { setSource(option); setError(''); }} />
+              {option === 'zip' ? 'ZIP archive' : 'Public GitHub repo'}
+            </label>
+          ))}
+        </fieldset>
+
+        {source === 'github' ? (
+          <div className="form-group">
+            <label className="form-label" htmlFor="repo-url">Repository URL</label>
+            <input id="repo-url" className="form-input" type="url" value={url}
+              placeholder="https://github.com/owner/repository" required maxLength={512}
+              aria-describedby="repo-hint" disabled={loading} autoCapitalize="none" spellCheck={false}
+              onChange={event => { setUrl(event.target.value); setError(''); }} />
+            <small className="upload-hint" id="repo-hint">Imports the latest commit on the default branch.</small>
+          </div>
+        ) : (
+          <div className="form-group">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".zip"
+              onChange={handleFileSelect}
+              className="sr-only"
+              aria-label="ZIP archive file"
+              tabIndex={-1}
+            />
+            <button
+              type="button"
+              className={`upload-area ${dragActive ? 'dragging' : ''}`}
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragActive(false);
+                acceptFile(event.dataTransfer.files?.[0]);
+              }}
+              disabled={loading}
+            >
+              <span className="upload-icon" aria-hidden="true">
+                {uploadIcon}
+              </span>
+              <span className="upload-text">{file ? file.name : 'Choose a ZIP, or drop one here'}</span>
+              <span className="upload-hint">
+                {file
+                  ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ready to upload`
+                  : 'ZIP only · up to 50 MB'}
+              </span>
+            </button>
+          </div>
+        )}
 
         {error && (
           <p className="ui-field-error" role="alert">
@@ -184,9 +199,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
         )}
 
         {loading && (
-          <div className="form-group" role="status" aria-live="polite">
-            <ProgressBar stage="uploading" loading showCancel={false} />
-          </div>
+          <ProgressBar stage={source === 'github' ? 'importing' : 'uploading'} loading showCancel={false} />
         )}
 
         <div className="modal-actions">
@@ -203,15 +216,8 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
             className="ui-btn ui-btn-primary"
             disabled={loading}
             aria-busy={loading}
-            title={
-              loading
-                ? 'Uploading…'
-                : file
-                  ? 'Upload the ZIP and start indexing'
-                  : 'Choose a ZIP first'
-            }
           >
-            {loading ? 'Uploading…' : projectId ? 'Upload archive' : 'Create project'}
+            {loading ? 'Importing…' : projectId ? 'Start indexing' : 'Create project'}
           </button>
         </div>
       </form>

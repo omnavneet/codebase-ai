@@ -257,11 +257,21 @@
 
 .project-row-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   font-size: 12px;
   color: var(--m3-on-surface-variant);
   margin-top: 3px;
+}
+
+.project-commit {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-commit summary {
+  cursor: pointer;
 }
 
 /* Hover-revealed destructive action (progressive disclosure) */
