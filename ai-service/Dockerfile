@@ -1,12 +1,13 @@
+# syntax=docker/dockerfile:1
+
 FROM python:3.11-slim AS build
 
-ENV PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HF_HOME=/opt/huggingface
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --prefix=/install -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --prefix=/install -r requirements.txt
 
 # Preload the default 384-dimensional embedding model during image build.
 RUN PYTHONPATH=/install/lib/python3.11/site-packages \
@@ -20,13 +21,13 @@ ENV PYTHONUNBUFFERED=1 \
     UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
-COPY --from=build /install /usr/local
-COPY --from=build /opt/huggingface /opt/huggingface
-COPY *.py ./
-
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/uploads \
-    && chown -R appuser:appuser /app /opt/huggingface
+    && chown appuser:appuser /app /app/uploads
+
+COPY --from=build /install /usr/local
+COPY --from=build --chown=appuser:appuser /opt/huggingface /opt/huggingface
+COPY --chown=appuser:appuser *.py ./
 
 USER appuser
 EXPOSE 8000
