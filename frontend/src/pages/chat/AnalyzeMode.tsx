@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useId, useState } from "react"
 import ExplainPanel from "../../components/ExplainPanel"
 import DebugPanel from "../../components/DebugPanel"
 import type { CitationClickHandler } from "../../components/citationUtils"
@@ -18,16 +18,37 @@ interface AnalyzeModeProps {
 const AnalyzeMode: React.FC<AnalyzeModeProps> = ({ projectId, onCitationClick }) => {
   const [subMode, setSubMode] = useState<AnalyzeSubMode>("explain")
   const subModes = Object.keys(ANALYZE_SUB_MODES) as AnalyzeSubMode[]
+  const tabsId = useId()
 
   return (
     <div className="analyze-mode">
-      <div className="analyze-subnav" role="tablist" aria-label="Analyze modes">
-        {subModes.map((mode) => (
+      <div
+        className="analyze-subnav"
+        role="tablist"
+        aria-label="Analyze modes"
+        onKeyDown={event => {
+          const current = subModes.indexOf(subMode)
+          const next = {
+            ArrowRight: (current + 1) % subModes.length,
+            ArrowLeft: (current + subModes.length - 1) % subModes.length,
+            Home: 0,
+            End: subModes.length - 1,
+          }[event.key]
+          if (next === undefined) return
+          event.preventDefault()
+          setSubMode(subModes[next])
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+        }}
+      >
+        {subModes.map(mode => (
           <button
             key={mode}
+            id={`${tabsId}-${mode}`}
             type="button"
             role="tab"
             aria-selected={subMode === mode}
+            aria-controls={`${tabsId}-panel-${mode}`}
+            tabIndex={subMode === mode ? 0 : -1}
             className={`analyze-subtab ${subMode === mode ? "active" : ""}`}
             onClick={() => setSubMode(mode)}
             title={ANALYZE_SUB_MODES[mode].description}
@@ -37,20 +58,24 @@ const AnalyzeMode: React.FC<AnalyzeModeProps> = ({ projectId, onCitationClick })
         ))}
       </div>
 
-      <div className="analyze-body" role="tabpanel">
-        {subMode === "explain" && (
-          <ExplainPanel
-            projectId={projectId}
-            onCitationClick={onCitationClick}
-          />
-        )}
-        {subMode === "debug" && (
-          <DebugPanel
-            projectId={projectId}
-            onCitationClick={onCitationClick}
-          />
-        )}
-      </div>
+      {subModes.map(mode => (
+        <div
+          key={mode}
+          id={`${tabsId}-panel-${mode}`}
+          className="analyze-body"
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-${mode}`}
+          hidden={mode !== subMode}
+        >
+          {mode === subMode && (
+            <div className="view-enter">
+              {mode === "explain"
+                ? <ExplainPanel projectId={projectId} onCitationClick={onCitationClick} />
+                : <DebugPanel projectId={projectId} onCitationClick={onCitationClick} />}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   )
 }

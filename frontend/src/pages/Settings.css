@@ -32,72 +32,6 @@
   fill: var(--m3-primary);
 }
 
-.settings-user-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--m3-primary-container);
-  color: var(--m3-on-primary-container);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 16px;
-  text-transform: uppercase;
-}
-
-.settings-user-menu {
-  position: relative;
-}
-
-.settings-user-avatar {
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.settings-user-avatar:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
-}
-
-/* The dropdown is mounted only while it is open, so it animates in through
-   `menuIn` rather than through a class toggle. Mounting also keeps its items
-   out of the tab order while closed. */
-.settings-user-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  min-width: 210px;
-  padding: 6px 0;
-  background: var(--m3-surface);
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-md);
-  box-shadow: var(--shadow-md);
-  transform-origin: top right;
-  animation: menuIn var(--m3-duration-short) var(--m3-ease-out) both;
-}
-
-.settings-user-email {
-  padding: 10px 16px;
-  color: var(--m3-on-surface-variant);
-  font-size: 13px;
-  border-bottom: 1px solid var(--m3-outline-variant);
-}
-
-.settings-user-dropdown button {
-  display: block;
-  width: 100%;
-  padding: 10px 16px;
-  color: var(--m3-on-surface);
-  font-size: 14px;
-  text-align: left;
-}
-
-.settings-user-dropdown button:hover {
-  background: var(--m3-surface-container);
-}
-
 .settings-main {
   max-width: 680px;
   margin: 0 auto;
@@ -144,15 +78,7 @@
   padding: 24px;
   margin-bottom: 20px;
   border: 1px solid var(--m3-outline-variant);
-  animation: fadeSlideUp 300ms var(--m3-easing-emphasized) both;
-}
-
-.settings-section:nth-child(2) {
-  animation-delay: 80ms;
-}
-
-.settings-section:nth-child(3) {
-  animation-delay: 160ms;
+  animation: viewEnter var(--m3-duration-medium) var(--m3-ease-out) both;
 }
 
 .section-header {
@@ -176,11 +102,7 @@
 }
 
 .settings-row {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
+  padding: var(--space-3) 0;
 }
 
 .settings-label {
@@ -190,6 +112,7 @@
 }
 
 .settings-value {
+  overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--m3-on-surface-variant);
 }
@@ -206,56 +129,24 @@
   margin: 16px 0;
 }
 
-.form-field {
-  position: relative;
-  margin-bottom: 16px;
+.settings-form {
+  display: grid;
+  gap: var(--space-4);
 }
 
-.form-field input {
-  width: 100%;
-  padding: 22px 16px 8px;
-  background: var(--m3-surface-container);
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-sm);
-  font-size: 16px;
-  color: var(--m3-on-surface);
-  transition: border-color var(--m3-duration-short) var(--m3-easing-standard),
-              box-shadow var(--m3-duration-short) var(--m3-easing-standard);
+.settings-form > .ui-field-error,
+.settings-password-hint {
+  margin-top: calc(-1 * var(--space-2));
 }
 
-.form-field input:focus {
-  border-color: var(--m3-primary);
-  box-shadow: 0 0 0 1px var(--m3-primary);
-  outline: none;
-}
-
-.form-field label {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 16px;
+.settings-password-hint {
   color: var(--m3-on-surface-variant);
-  pointer-events: none;
-  transition: all var(--m3-duration-medium) var(--m3-easing-standard);
-}
-
-.form-field input:focus + label,
-.form-field input:not(:placeholder-shown) + label {
-  top: 10px;
-  transform: translateY(0);
-  font-size: 12px;
-  color: var(--m3-primary);
-}
-
-.form-field input:not(:focus):not(:placeholder-shown) + label {
-  color: var(--m3-on-surface-variant);
+  font-size: var(--text-sm);
 }
 
 /* Primary action on the settings form. Matches the workspace button. */
 .settings-form .ui-btn {
-  margin-top: var(--space-4);
-  align-self: flex-start;
+  justify-self: start;
 }
 
 .success-message {
@@ -268,7 +159,6 @@
   border-radius: var(--m3-shape-sm);
   font-size: var(--text-sm);
   animation: menuIn var(--m3-duration-medium) var(--m3-ease-out) both;
-  margin-top: var(--space-4);
 }
 
 .error-msg {
@@ -281,28 +171,14 @@
   border-radius: var(--m3-shape-sm);
   font-size: var(--text-sm);
   animation: menuIn var(--m3-duration-medium) var(--m3-ease-out) both;
-  margin-top: var(--space-4);
 }
 
-/* The section fades in once, when the page mounts. */
-@keyframes settingsEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@media (max-width: 640px) {
+  .settings-main {
+    padding: var(--space-6) var(--space-4);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .settings-section {
+    padding: var(--space-4);
   }
 }

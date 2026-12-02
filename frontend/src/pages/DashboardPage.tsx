@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import AccountMenu from '../components/AccountMenu';
 import { useToast } from '../context/ToastContext';
 import apiClient from '../services/apiClient';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -57,7 +57,6 @@ const sortProjects = (list: Project[]): Project[] => {
 };
 
 const DashboardPage: React.FC = () => {
-  const { user, logout } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
@@ -68,7 +67,6 @@ const DashboardPage: React.FC = () => {
     setShowModal(false);
     setUploadProject(undefined);
   }, []);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
   // A failed load must never be reported as "no projects yet".
@@ -84,8 +82,6 @@ const DashboardPage: React.FC = () => {
   const listRequest = useRef(0);
 
   
-  const menuRef = useRef<HTMLDivElement>(null);
-
   // Stable identity so polling effects can depend on it safely.
   /**
    * `silent` is used by the polling loop. Polling must not flip the list back
@@ -119,9 +115,6 @@ const DashboardPage: React.FC = () => {
     fetchProjects();
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
       // Close any row delete confirmation when clicking elsewhere
       const target = event.target as Element;
       if (!target.closest('.project-row-confirm, .project-row-menu')) {
@@ -132,7 +125,6 @@ const DashboardPage: React.FC = () => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       // Escape backs out of the most transient layer first.
-      setMenuOpen(false);
       setDeleteProjectId(null);
     };
 
@@ -230,52 +222,17 @@ const DashboardPage: React.FC = () => {
     <div className="dashboard-page">
       <header className="dashboard-header">
         <div className="dashboard-logo">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="16 18 22 12 16 6"></polyline>
             <polyline points="8 6 2 12 8 18"></polyline>
           </svg>
           Codebase AI
         </div>
         
-        <div className="user-menu" ref={menuRef}>
-          <button
-            type="button"
-            className="user-avatar"
-            onClick={() => setMenuOpen(open => !open)}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label={`Account menu for ${user?.email ?? 'your account'}`}
-          >
-            {user?.email?.charAt(0).toUpperCase() || 'U'}
-          </button>
-          
-          {menuOpen && (
-            <div className="user-dropdown" role="menu">
-              <div className="user-dropdown-email" title={user?.email}>
-                {user?.email}
-              </div>
-              <button
-                type="button"
-                className="user-dropdown-item"
-                role="menuitem"
-                onClick={() => navigate('/settings')}
-              >
-                Settings
-              </button>
-              <button
-                type="button"
-                className="user-dropdown-item"
-                role="menuitem"
-                onClick={logout}
-              >
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
+        <AccountMenu destination="settings" />
       </header>
 
-      <main className="dashboard-main">
+      <main className="dashboard-main" id="main-content" tabIndex={-1}>
         <div className="dashboard-title-row">
           <div>
             <h1 className="dashboard-title">Projects</h1>
@@ -327,7 +284,7 @@ const DashboardPage: React.FC = () => {
               <div
                 key={project.id}
                 className="project-row"
-                style={{ '--row-index': index } as React.CSSProperties}
+                style={{ '--row-index': Math.min(index, 4) } as React.CSSProperties}
                 onClick={() => openProject(project)}
               >
                 {isIndexing && (
@@ -344,8 +301,15 @@ const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="project-row-info">
-                  {/* The row is clickable for convenience; this button is the
-                      accessible, keyboard-reachable control. */}
+                  {project.status === 'ready' ? (
+                    <Link
+                      className="project-row-name"
+                      to={`/projects/${project.id}`}
+                      onClick={event => event.stopPropagation()}
+                    >
+                      {project.name}
+                    </Link>
+                  ) : (
                   <button
                     type="button"
                     className="project-row-name"
@@ -354,15 +318,14 @@ const DashboardPage: React.FC = () => {
                       openProject(project);
                     }}
                     title={
-                      project.status === 'ready'
-                        ? 'Open the project'
-                        : isIndexing
+                      isIndexing
                         ? 'Project is still indexing — click to see progress'
                         : 'Choose a codebase to index'
                     }
                   >
                     {project.name}
                   </button>
+                  )}
                   <div className="project-row-meta">
                     {project.publishedCommitSha && (
                       <details className="project-commit" onClick={event => event.stopPropagation()}>

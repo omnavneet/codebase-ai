@@ -1,16 +1,16 @@
 import React, { useEffect, useRef } from "react"
+import { Link } from "react-router-dom"
 import type { TabId } from "./types"
 
 interface ChatHeaderProps {
+  projectId: string
   projectName: string
   projectStatus: string
   activeTab: TabId
-  onSelectTab: (tab: TabId) => void
   sidebarCollapsed: boolean
   onToggleSidebar: () => void
   /** False in modes that have no sidebar to show or hide. */
   showSidebarToggle: boolean
-  onBack: () => void
   /** Whether the keyboard-shortcuts popover is open. */
   shortcutsOpen: boolean
   onToggleShortcuts: () => void
@@ -31,14 +31,13 @@ const SHORTCUTS: { keys: string; label: string }[] = [
 ]
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({
+  projectId,
   projectName,
   projectStatus,
   activeTab,
-  onSelectTab,
   sidebarCollapsed,
   onToggleSidebar,
   showSidebarToggle,
-  onBack,
   shortcutsOpen,
   onToggleShortcuts,
 }) => {
@@ -60,33 +59,30 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   return (
     <header className="chat-header">
       <div className="header-left">
-        <button
-          type="button"
+        <Link
+          to="/dashboard"
           className="btn-header-back"
-          onClick={onBack}
-          title="Return to projects dashboard"
-          aria-label="Back to projects"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
           <span>Projects</span>
-        </button>
+        </Link>
 
-        <span className="header-divider">/</span>
+        <span className="header-divider" aria-hidden="true">/</span>
 
         <div className="project-breadcrumb">
-          <span className="project-icon">
+          <span className="project-icon" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
               <line x1="12" y1="22.08" x2="12" y2="12"></line>
             </svg>
           </span>
-          <span className="project-title-text" title={projectName}>
+          <h1 className="project-title-text" title={projectName}>
             {projectName || "Loading project…"}
-          </span>
+          </h1>
           {/* Only non-ready states are worth surfacing: a permanent "ready"
               badge is pure noise once indexing has finished. Previously the
               class produced `status-processing` while the CSS expected
@@ -108,67 +104,65 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
       </div>
 
       {/* Unified Navigation Segments */}
-      <div className="header-nav">
-        <button
-          type="button"
+      <nav className="header-nav" aria-label="Project workspace">
+        <Link
+          to={`/projects/${projectId}/chat`}
           className={`nav-pill ${activeTab === "chat" ? "active" : ""}`}
-          onClick={() => onSelectTab("chat")}
           aria-current={activeTab === "chat" ? "page" : undefined}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           <span>Chat</span>
-        </button>
+        </Link>
 
-        <button
-          type="button"
+        <Link
+          to={`/projects/${projectId}/files`}
           className={`nav-pill ${activeTab === "files" ? "active" : ""}`}
-          onClick={() => onSelectTab("files")}
           aria-current={activeTab === "files" ? "page" : undefined}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
           </svg>
           <span>Files</span>
-        </button>
+        </Link>
 
-        <button
-          type="button"
+        <Link
+          to={`/projects/${projectId}/search`}
           className={`nav-pill ${activeTab === "search" ? "active" : ""}`}
-          onClick={() => onSelectTab("search")}
           aria-current={activeTab === "search" ? "page" : undefined}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <span>Search</span>
-        </button>
+        </Link>
 
-        <button
-          type="button"
+        <Link
+          to={`/projects/${projectId}/analyze`}
           className={`nav-pill ${activeTab === "analyze" ? "active" : ""}`}
-          onClick={() => onSelectTab("analyze")}
           aria-current={activeTab === "analyze" ? "page" : undefined}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
             <line x1="12" y1="17" x2="12.01" y2="17"></line>
           </svg>
           <span>Analyze</span>
-        </button>
-      </div>
+        </Link>
+      </nav>
 
       <div className="header-right">
         {/* Only modes that actually own a sidebar get a control for it. */}
         {showSidebarToggle && (
           <button
+            id="chat-history-toggle"
             type="button"
             className="btn-icon-header"
             onClick={onToggleSidebar}
-            aria-pressed={!sidebarCollapsed}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="chat-history"
             title={sidebarCollapsed ? "Show chat list" : "Hide chat list"}
             aria-label={sidebarCollapsed ? "Show chat list" : "Hide chat list"}
           >

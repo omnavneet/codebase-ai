@@ -74,9 +74,12 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
 
   return (
     <aside
+      id="chat-history"
       className={`chat-sidebar ${collapsed ? "collapsed" : ""}`}
       style={{ width: collapsed ? 0 : width }}
       aria-label="Chat history"
+      aria-hidden={collapsed}
+      inert={collapsed}
     >
       {/* Drag-to-resize handle on the right edge */}
       <div className="sidebar-resize-handle" ref={resizeHandleRef} />
@@ -160,6 +163,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 className="sidebar-filter-input"
                 type="search"
                 placeholder="Filter chats"
+                aria-label="Filter chats"
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
               />

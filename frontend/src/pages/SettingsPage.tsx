@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import AccountMenu from '../components/AccountMenu';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../services/apiClient';
 import { getApiErrorMessage } from '../utils/apiError';
 import './Settings.css';
 
 const SettingsPage: React.FC = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -25,21 +25,7 @@ const SettingsPage: React.FC = () => {
   // Blocks double submission and drives the button's loading state.
   const [savingPassword, setSavingPassword] = useState(false);
   
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleUpdatePassword = async (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (savingPassword) return;
 
@@ -48,14 +34,20 @@ const SettingsPage: React.FC = () => {
 
     const nextErrors = {
       currentPassword: currentPassword ? undefined : 'Enter your current password.',
-      newPassword: newPassword ? undefined : 'Enter a new password.',
+      newPassword: newPassword.length >= 8 && newPassword.length <= 72
+        ? undefined
+        : 'Enter a password between 8 and 72 characters.',
       confirmPassword:
         newPassword === confirmPassword
           ? undefined
           : 'Passwords do not match.',
     };
     setPasswordFieldErrors(nextErrors);
-    if (nextErrors.currentPassword || nextErrors.newPassword || nextErrors.confirmPassword) return;
+    const firstError = Object.entries(nextErrors).find(([, message]) => message)?.[0];
+    if (firstError) {
+      e.currentTarget.querySelector<HTMLInputElement>(`#${firstError}`)?.focus();
+      return;
+    }
 
     setSavingPassword(true);
     try {
@@ -71,55 +63,32 @@ const SettingsPage: React.FC = () => {
     }
   };
 
-  const userInitial = user?.email ? user.email.charAt(0).toUpperCase() : 'U';
-
   return (
     <div className="settings-page">
       <header className="settings-header">
         <Link to="/dashboard" className="settings-logo">
-          <svg viewBox="0 0 24 24">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
           </svg>
           Codebase AI
         </Link>
-        <div className="settings-user-menu" ref={menuRef}>
-          <button
-            type="button"
-            className="settings-user-avatar"
-            aria-label="Open user menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {userInitial}
-          </button>
-          {menuOpen && (
-            <div className="settings-user-dropdown open" role="menu">
-              <div className="settings-user-email">{user?.email}</div>
-              <button type="button" role="menuitem" onClick={() => navigate('/dashboard')}>
-                Dashboard
-              </button>
-              <button type="button" role="menuitem" onClick={logout}>
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
+        <AccountMenu destination="dashboard" />
       </header>
 
-      <main className="settings-main">
-        <button type="button" className="back-link" onClick={() => navigate('/dashboard')}>
+      <main className="settings-main" id="main-content" tabIndex={-1}>
+        <Link to="/dashboard" className="back-link">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="19" y1="12" x2="5" y2="12" />
             <polyline points="12 19 5 12 12 5" />
           </svg>
           Back to projects
-        </button>
+        </Link>
         
         <h1 className="settings-title">Settings</h1>
 
         <section className="settings-section">
           <div className="section-header">
-            <svg className="section-icon" viewBox="0 0 24 24" fill="currentColor">
+            <svg className="section-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
             </svg>
             <h2 className="section-title">Account</h2>
@@ -128,20 +97,20 @@ const SettingsPage: React.FC = () => {
           <div className="settings-row">
             <div>
               <div className="settings-label">Email</div>
-              <div className="settings-value">{user?.email || 'user@example.com'}</div>
+              <div className="settings-value">{user?.email}</div>
             </div>
           </div>
           
           <div className="settings-divider"></div>
           
           <form className="settings-form" onSubmit={handleUpdatePassword} noValidate>
-            <div className="settings-label" style={{ marginBottom: '16px' }}>Change Password</div>
+            <h3 className="settings-label">Change password</h3>
 
             <div className="form-field">
               <input
                 id="currentPassword"
+                name="current-password"
                 type="password"
-                placeholder=" "
                 required
                 autoComplete="current-password"
                 value={currentPassword}
@@ -165,8 +134,8 @@ const SettingsPage: React.FC = () => {
             <div className="form-field">
               <input
                 id="newPassword"
+                name="new-password"
                 type="password"
-                placeholder=" "
                 required
                 autoComplete="new-password"
                 value={newPassword}
@@ -181,21 +150,21 @@ const SettingsPage: React.FC = () => {
                   }
                 }}
                 aria-invalid={passwordFieldErrors.newPassword ? true : undefined}
-                aria-describedby={passwordFieldErrors.newPassword ? 'newPassword-error' : undefined}
+                aria-describedby={passwordFieldErrors.newPassword ? 'newPassword-error' : 'new-password-hint'}
               />
               <label htmlFor="newPassword">New Password</label>
             </div>
-            {passwordFieldErrors.newPassword && (
+            {passwordFieldErrors.newPassword ? (
               <p className="ui-field-error" id="newPassword-error" role="alert">
                 {passwordFieldErrors.newPassword}
               </p>
-            )}
+            ) : <p className="settings-password-hint" id="new-password-hint">Use 8–72 characters.</p>}
 
             <div className="form-field">
               <input
                 id="confirmPassword"
+                name="confirm-password"
                 type="password"
-                placeholder=" "
                 required
                 autoComplete="new-password"
                 value={confirmPassword}
@@ -216,7 +185,7 @@ const SettingsPage: React.FC = () => {
               </p>
             )}
 
-            {passwordSuccess && <div className="success-message">{passwordSuccess}</div>}
+            {passwordSuccess && <div className="success-message" role="status">{passwordSuccess}</div>}
             {passwordError && <div className="error-msg" role="alert">{passwordError}</div>}
 
             <button

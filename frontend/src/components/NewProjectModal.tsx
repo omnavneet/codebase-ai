@@ -127,7 +127,6 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onUploaded, 
             }}
             placeholder="payments-service"
             required
-            autoFocus
             disabled={loading || Boolean(projectId)}
           />
         </div>

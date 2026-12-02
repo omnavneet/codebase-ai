@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import apiClient from "../services/apiClient"
 import CitationModal from "../components/CitationModal"
 import FilePreview from "../components/FilePreview"
@@ -73,8 +73,16 @@ const ChatPage: React.FC = () => {
   const chat = useChat(projectId)
   const getCitationVersion = useCitationVersions(projectId, chat.messages)
 
-  const [projectName, setProjectName] = useState("")
-  const [projectStatus, setProjectStatus] = useState("")
+  const [projectInfo, setProjectInfo] = useState<{
+    id: string
+    name?: string
+    status?: string
+    error?: string
+  } | null>(null)
+  const [projectAttempt, setProjectAttempt] = useState(0)
+  const currentProject = projectInfo?.id === projectId ? projectInfo : null
+  const projectName = currentProject?.name ?? ""
+  const projectStatus = currentProject?.status ?? ""
   // The URL is the source of truth for the active tab, so a reload and the
   // browser back button both land on the same view.
   const activeTab = tabFromSegment(tabSegment)
@@ -213,16 +221,6 @@ const ChatPage: React.FC = () => {
     return () => document.removeEventListener("keydown", handleKeyDown)
   }, [goToTab])
 
-  const fetchProjectInfo = async () => {
-    try {
-      const response = await apiClient.get(`/projects/${projectId}`)
-      setProjectName(response.data.name)
-      setProjectStatus(response.data.status)
-    } catch (error) {
-      console.error("Failed to fetch project:", error)
-    }
-  }
-
   const fetchFileTree = async () => {
     setFilesLoading(true)
     setFilesError("")
@@ -245,11 +243,18 @@ const ChatPage: React.FC = () => {
 
   useEffect(() => {
     if (!projectId) return
-    // Async fetch — setState only runs after the request resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProjectInfo()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId])
+    const request = new AbortController()
+    apiClient.get<{ name: string; status: string }>(`/projects/${projectId}`, { signal: request.signal })
+      .then(({ data }) => {
+        if (!request.signal.aborted) setProjectInfo({ id: projectId, name: data.name, status: data.status })
+      })
+      .catch(error => {
+        if (!request.signal.aborted) {
+          setProjectInfo({ id: projectId, error: getApiErrorMessage(error, "Could not load this project.") })
+        }
+      })
+    return () => request.abort()
+  }, [projectId, projectAttempt])
 
   // A project that is still queued or indexing has nothing to show yet, so
   // its workspace URL sends the user back to the dashboard, where the
@@ -476,6 +481,7 @@ const ChatPage: React.FC = () => {
     }
     if (isCompact && !sidebarCollapsed) {
       setSidebarCollapsed(true)
+      document.getElementById("chat-history-toggle")?.focus()
       return true
     }
     return false
@@ -497,18 +503,28 @@ const ChatPage: React.FC = () => {
   })
 
   // Guard AFTER all hooks so hook ordering stays stable across renders.
-  if (!projectId) {
+  if (!projectId || currentProject?.error) {
     return (
-      <div className="chat-container">
-        <main className="chat-main">
+      <div className="chat-container chat-unavailable">
+        <main className="chat-main" id="main-content" tabIndex={-1}>
           <div className="empty-chat-container">
-            <p className="empty-hero-subtitle">Invalid project link.</p>
-            <button
-              className="btn-header-back"
-              onClick={() => navigate("/dashboard")}
-            >
-              ← Back to Projects
-            </button>
+            <h1>Project unavailable</h1>
+            <p role="alert">{currentProject?.error || "This project link is incomplete."}</p>
+            <div className="chat-recovery-actions">
+              {projectId && (
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-primary"
+                  onClick={() => {
+                    setProjectInfo(null)
+                    setProjectAttempt(attempt => attempt + 1)
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+              <Link className="ui-btn ui-btn-neutral" to="/dashboard">Back to projects</Link>
+            </div>
           </div>
         </main>
       </div>
@@ -524,14 +540,13 @@ const ChatPage: React.FC = () => {
           so its horizontal position is identical whether or not the current
           mode renders a sidebar. Only the grid columns below react to it. */}
       <ChatHeader
+        projectId={projectId}
         projectName={projectName}
         projectStatus={projectStatus}
         activeTab={activeTab}
-        onSelectTab={handleSelectTab}
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
         showSidebarToggle={showSidebar}
-        onBack={() => navigate("/dashboard")}
         shortcutsOpen={shortcutsOpen}
         onToggleShortcuts={toggleShortcuts}
       />
@@ -542,6 +557,7 @@ const ChatPage: React.FC = () => {
           type="button"
           className="sidebar-backdrop"
           aria-label="Close navigation"
+          tabIndex={-1}
           onClick={() => setSidebarCollapsed(true)}
         />
       )}
@@ -569,7 +585,7 @@ const ChatPage: React.FC = () => {
       )}
 
       {/* Main Workspace — one shell, many modes */}
-      <main className={`chat-main ${showSidebar ? "" : "sidebar-free"}`}>
+      <main className={`chat-main ${showSidebar ? "" : "sidebar-free"}`} id="main-content" tabIndex={-1} inert={isCompact && showSidebar && !sidebarCollapsed}>
         {activeTab === "chat" ? (
           <>
             {/* Conversation Stream or Purposeful Empty State */}

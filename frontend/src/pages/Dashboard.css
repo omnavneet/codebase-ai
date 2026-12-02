@@ -5,7 +5,7 @@
 
 /* App header — same shell as the project workspace (56px) */
 .dashboard-header {
-  height: 56px;
+  height: var(--header-height);
   background: var(--m3-surface);
   border-bottom: 1px solid var(--m3-outline-variant);
   padding: 0 20px;
@@ -14,7 +14,7 @@
   align-items: center;
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: var(--z-sticky);
 }
 
 .dashboard-logo {
@@ -25,86 +25,6 @@
   font-size: 15px;
   color: var(--m3-on-surface);
   letter-spacing: -0.01em;
-}
-
-.user-menu {
-  position: relative;
-}
-
-.user-avatar {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--m3-primary-container);
-  color: var(--m3-on-primary-container);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  line-height: 1;
-  cursor: pointer;
-  transition: box-shadow var(--m3-duration-short) var(--m3-ease-out),
-              background-color var(--m3-duration-short) var(--m3-ease-out);
-}
-
-.user-avatar:hover {
-  box-shadow: 0 0 0 3px var(--m3-primary-container);
-}
-
-.user-avatar:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
-}
-
-.user-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  min-width: 224px;
-  background: var(--m3-surface);
-  border: 1px solid var(--m3-outline-variant);
-  box-shadow: var(--shadow-md);
-  border-radius: var(--m3-shape-md);
-  padding: var(--space-1);
-  transform-origin: top right;
-  animation: menuIn var(--m3-duration-short) var(--m3-ease-out) both;
-}
-
-.user-dropdown-email {
-  padding: 8px 10px;
-  font-size: var(--text-xs);
-  color: var(--m3-on-surface-subtle);
-  border-bottom: 1px solid var(--m3-outline-variant);
-  margin-bottom: var(--space-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-dropdown-item {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 8px 10px;
-  font-size: var(--text-sm);
-  text-align: left;
-  color: var(--m3-on-surface);
-  background: transparent;
-  border: none;
-  border-radius: var(--m3-shape-sm);
-  cursor: pointer;
-  transition: background-color var(--m3-duration-instant) var(--m3-ease-out);
-}
-
-.user-dropdown-item:hover {
-  background: var(--m3-surface-container);
-}
-
-.user-dropdown-item:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
 }
 
 /* Page padding matches the workspace modes (.workspace-mode) so the
@@ -223,8 +143,6 @@
   min-width: 0;
 }
 
-/* Rendered as a real button so the list is reachable by keyboard, but styled
-   as the row's title so the markup detail stays invisible. */
 .project-row-name {
   display: block;
   width: 100%;
@@ -287,7 +205,9 @@
   border: none;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+  transition: opacity var(--m3-duration-short) var(--m3-ease-out),
+              background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
   flex-shrink: 0;
 }
 
@@ -379,5 +299,23 @@
   .project-row-meta {
     flex-wrap: wrap;
     row-gap: 2px;
+  }
+
+  .project-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .project-row-confirm {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (hover: none) {
+  .project-row-menu:not(:disabled) {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
   }
 }

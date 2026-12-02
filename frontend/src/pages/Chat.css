@@ -13,7 +13,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: var(--header-height) minmax(0, 1fr);
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
   overflow: hidden;
   background-color: var(--m3-surface);
   color: var(--m3-on-surface);
@@ -21,6 +22,37 @@
   /* Explicit containing block for the absolutely-positioned overlay drawer,
      its scrim, and the toolbar (anchored to the shell, not to a column). */
   position: relative;
+}
+
+.chat-unavailable {
+  --header-height: 0px;
+}
+
+.chat-unavailable .chat-main {
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.chat-unavailable .empty-chat-container {
+  gap: var(--space-3);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-unavailable h1 {
+  font-size: var(--text-2xl);
+}
+
+.chat-unavailable p {
+  color: var(--m3-on-surface-variant);
+}
+
+.chat-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
 }
 
 /* ============================================================
@@ -43,9 +75,9 @@
   border-right: 1px solid var(--m3-outline-variant);
   display: flex;
   flex-direction: column;
-  transition: width 220ms cubic-bezier(0.2, 0, 0, 1),
-              min-width 220ms cubic-bezier(0.2, 0, 0, 1),
-              opacity 180ms ease;
+  transition: width var(--m3-duration-medium) var(--m3-ease-out),
+              min-width var(--m3-duration-medium) var(--m3-ease-out),
+              opacity var(--m3-duration-short) var(--m3-ease-out);
   flex-shrink: 0;
   z-index: 20;
   position: relative;
@@ -172,7 +204,9 @@
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              box-shadow var(--m3-duration-short) var(--m3-ease-out);
   position: relative;
   user-select: none;
 }
@@ -252,7 +286,8 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .session-action-btn:hover.delete {
@@ -353,7 +388,8 @@
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .btn-header-back:hover {
@@ -439,7 +475,9 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out),
+              box-shadow var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .nav-pill:hover {
@@ -450,7 +488,6 @@
 .nav-pill.active {
   background: var(--m3-surface);
   color: var(--m3-primary);
-  font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -483,7 +520,9 @@
   font-weight: 500;
   color: var(--m3-on-surface-variant);
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out),
+              box-shadow var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .analyze-subtab:hover {
@@ -494,7 +533,6 @@
 .analyze-subtab.active {
   color: var(--m3-primary);
   background: var(--m3-surface);
-  font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -515,7 +553,9 @@
   font-weight: 500;
   color: var(--m3-on-surface-variant);
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .deep-toggle:hover {
@@ -565,7 +605,7 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 40;
-  min-width: 280px;
+  width: min(280px, calc(100vw - 2 * var(--space-3)));
   padding: 12px 14px;
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-md);
@@ -613,7 +653,9 @@
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .btn-icon-header:hover {
@@ -644,28 +686,30 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  animation: fadeSlideUp 260ms var(--m3-easing-emphasized);
+  animation: viewEnter var(--m3-duration-medium) var(--m3-ease-out) both;
 }
 
-/* Starter Actions (3x1) */
 .empty-prompts-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
 }
 
 .prompt-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: var(--space-2);
   text-align: left;
   padding: 14px 16px;
   background: var(--m3-surface);
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-md);
   cursor: pointer;
-  transition: all 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: border-color var(--m3-duration-short) var(--m3-ease-out),
+              box-shadow var(--m3-duration-short) var(--m3-ease-out),
+              transform var(--m3-duration-short) var(--m3-ease-out);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
@@ -676,11 +720,12 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.prompt-card-top {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 6px;
+.prompt-card-copy {
+  grid-column: 1 / -1;
+}
+
+.prompt-card-copy span {
+  display: block;
 }
 
 .prompt-card-icon {
@@ -694,9 +739,12 @@
 }
 
 .prompt-card-arrow {
+  grid-column: 2;
+  grid-row: 1;
   color: var(--m3-outline);
   font-size: 14px;
-  transition: transform 120ms ease, color 120ms ease;
+  transition: transform var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .prompt-card:hover .prompt-card-arrow {
@@ -831,7 +879,9 @@
   font-size: 12px;
   color: var(--m3-on-surface);
   cursor: pointer;
-  transition: all 130ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .citation-chip:hover {
@@ -905,7 +955,8 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
-  transition: all 180ms ease;
+  transition: border-color var(--m3-duration-short) var(--m3-ease-out),
+              box-shadow var(--m3-duration-short) var(--m3-ease-out);
   overflow: hidden;
 }
 
@@ -915,42 +966,30 @@
 }
 
 .composer-context-indicator {
-  position: absolute;
-  bottom: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--m3-on-surface-variant);
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.composer-context-indicator-right {
-  left: auto;
-  right: 56px;
-  transform: none;
+  white-space: nowrap;
 }
 
 .composer-context-indicator.critical {
   color: var(--m3-error);
-  opacity: 0.9;
 }
 
 .composer-style-btn {
-  position: absolute;
-  bottom: 56px;
-  right: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
   border-radius: var(--m3-shape-sm);
   color: var(--m3-on-surface-variant);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .composer-style-btn:hover {
@@ -1021,7 +1060,8 @@
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .style-editor-close:hover {
@@ -1112,7 +1152,9 @@
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-full);
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .style-editor-preset:hover {
@@ -1152,15 +1194,23 @@
 
 .composer-bottom-bar {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
   padding: 8px 14px 12px;
 }
 
 .composer-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.keyboard-shortcut-hint {
+  color: var(--m3-on-surface-variant);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .btn-send-message {
@@ -1174,7 +1224,8 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              transform var(--m3-duration-short) var(--m3-ease-out);
   flex-shrink: 0;
 }
 
@@ -1210,10 +1261,10 @@
   .chat-sidebar {
     position: absolute;
     /* Drop the base rule's grid placement so this drawer resolves against
-       the shell's padding box exactly like the scrim below does — top: 56px
+       the shell's padding box exactly like the scrim below does — the header height
        is flush under the full-width toolbar, in every mode. */
     grid-area: auto;
-    top: 56px;
+    top: var(--header-height);
     bottom: 0;
     left: 0;
     box-shadow: var(--m3-elevation-3);
@@ -1225,21 +1276,6 @@
     width: 8px; /* slightly easier to grab on touch */
   }
 
-  .header-nav {
-    overflow-x: auto;
-  }
-
-  .nav-pill span {
-    display: none;
-  }
-
-  .nav-pill {
-    padding: 6px 8px;
-  }
-
-  .empty-prompts-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ============================================================
@@ -1497,7 +1533,7 @@
    Sits under the drawer and over the workspace, starting below the header. */
 .sidebar-backdrop {
   position: absolute;
-  top: 56px;
+  top: var(--header-height);
   right: 0;
   bottom: 0;
   left: 0;
@@ -1615,7 +1651,10 @@
 
 /* ---------- Composer status row ---------- */
 .composer-hints {
-  min-height: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .composer-status,
@@ -1649,11 +1688,6 @@
   .project-title-text {
     max-width: 130px;
   }
-}
-
-/* ---------- Message stream ---------- */
-.message-row {
-  animation: fadeSlideUp 240ms var(--m3-easing-emphasized);
 }
 
 .message-avatar {
@@ -1711,12 +1745,6 @@
   max-width: 620px;
 }
 
-@media (min-width: 901px) {
-  .empty-prompts-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .prompt-card {
   min-height: 104px;
 }
@@ -1728,7 +1756,8 @@
   background: var(--m3-surface-dim);
   align-items: center;
   justify-content: center;
-  transition: background 140ms ease, color 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .prompt-card:hover .prompt-card-icon {
@@ -1806,7 +1835,9 @@
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-full);
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
+              border-color var(--m3-duration-short) var(--m3-ease-out),
+              color var(--m3-duration-short) var(--m3-ease-out);
 }
 
 .feature-chip:hover {
@@ -1837,14 +1868,87 @@
   opacity: 1;
 }
 
-/* ---------- Small screens: keep the composer minimal ---------- */
 @media (max-width: 640px) {
-  .keyboard-shortcut-hint {
+  .chat-container:not(.chat-unavailable) {
+    --header-height: calc(104px + env(safe-area-inset-top));
+  }
+
+  .chat-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: var(--space-2);
+  }
+
+  .header-left {
+    gap: var(--space-2);
+  }
+
+  .btn-header-back {
+    flex-shrink: 0;
+    padding-inline: var(--space-1);
+  }
+
+  .project-icon {
+    display: none;
+  }
+
+  .header-right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .header-nav {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .nav-pill {
+    justify-content: center;
+    padding-inline: 0;
+    min-height: 34px;
+    font-size: var(--text-xs);
+  }
+
+  .nav-pill svg {
+    flex-shrink: 0;
+    width: 12px;
+  }
+
+  .chat-body {
+    padding-inline: var(--space-4);
+  }
+
+  .empty-prompts-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .prompt-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 58px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .prompt-card-copy {
+    grid-column: 2;
+  }
+
+  .prompt-card-arrow {
+    grid-column: 3;
+  }
+
+  .keyboard-shortcut-hint,
+  .composer-context-hint {
     display: none;
   }
 
   .chat-composer-wrapper {
-    padding: 8px 12px 14px;
+    padding: 8px 12px max(14px, env(safe-area-inset-bottom));
   }
 
   .message-bubble {
@@ -1858,6 +1962,7 @@
    internal spacing and type stay as they are, so nothing reflows on desktop. */
 @media (max-width: 900px) and (pointer: coarse) {
   .btn-send-message,
+  .composer-style-btn,
   .btn-icon-header,
   .btn-header-back,
   .ui-icon-btn {

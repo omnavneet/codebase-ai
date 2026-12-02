@@ -483,8 +483,13 @@
   }
 
   .files-toolbar-actions {
+    max-width: 100%;
     flex-wrap: wrap;
     row-gap: var(--space-1);
+  }
+
+  .files-toolbar-actions .ui-btn-sm {
+    padding-inline: var(--space-2);
   }
 
   /* Thumb-sized rows: a tap should never land on two files at once. */

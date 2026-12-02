@@ -136,9 +136,14 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
                 <span className="spinner spinner-xs" aria-hidden="true" />
                 {deepInvestigate ? 'Investigating…' : 'Generating…'}
               </span>
-            ) : (
+            ) : contextPercent === null ? (
               <span className="composer-context-hint">
                 Answers cite files from this project
+              </span>
+            ) : null}
+            {contextPercent !== null && (
+              <span className={`composer-context-indicator ${contextClass}`} title="Older messages are summarized automatically">
+                Context {contextPercentDisplay}
               </span>
             )}
           </div>
@@ -161,6 +166,20 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
               <kbd className="ui-kbd">↵</kbd> send · <kbd className="ui-kbd">⇧</kbd>
               <kbd className="ui-kbd">↵</kbd> new line
             </span>
+            <button
+              type="button"
+              className="composer-style-btn"
+              onClick={onOpenStyle}
+              aria-haspopup="dialog"
+              aria-label="Answer style"
+              title="Answer style"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 7h16M4 17h16" />
+                <circle cx="9" cy="7" r="2" fill="var(--m3-surface)" />
+                <circle cx="15" cy="17" r="2" fill="var(--m3-surface)" />
+              </svg>
+            </button>
             {loading ? (
               // The Send button becomes Stop while an answer streams: same
               // slot, so the row never changes height.
@@ -193,27 +212,6 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>((p
           </div>
         </div>
 
-        {/* Context indicator */}
-        {contextPercent !== null && (
-          <span className={`composer-context-indicator composer-context-indicator-right ${contextClass}`} title="Older messages are summarized automatically">
-            Context {contextPercentDisplay}
-          </span>
-        )}
-
-        {/* Answer style button */}
-        <button
-          type="button"
-          className="composer-style-btn"
-          onClick={onOpenStyle}
-          aria-label="Answer style"
-          title="Answer style"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            <path d="M12 12c-2 0-3-1-3-3s1-3 3-3 3 1 3 3-1 3-3 3z"></path>
-          </svg>
-        </button>
       </div>
     </div>
   )

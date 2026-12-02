@@ -89,12 +89,12 @@ const ChatEmptyState: React.FC<ChatEmptyStateProps> = ({
             className="prompt-card"
             onClick={() => onPrompt(item.prompt)}
           >
-            <div className="prompt-card-top">
-              <span className="prompt-card-icon">{item.icon}</span>
-              <span className="prompt-card-arrow">↗</span>
-            </div>
-            <span className="prompt-card-title">{item.title}</span>
-            <span className="prompt-card-desc">{item.desc}</span>
+            <span className="prompt-card-icon" aria-hidden="true">{item.icon}</span>
+            <span className="prompt-card-copy">
+              <span className="prompt-card-title">{item.title}</span>
+              <span className="prompt-card-desc">{item.desc}</span>
+            </span>
+            <span className="prompt-card-arrow" aria-hidden="true">↗</span>
           </button>
         ))}
       </div>

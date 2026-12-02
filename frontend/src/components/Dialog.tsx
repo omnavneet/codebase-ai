@@ -10,7 +10,7 @@ interface DialogProps {
 }
 
 const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /**
  * The accessible shell every dialog in the app should use.
@@ -27,39 +27,46 @@ const Dialog: React.FC<DialogProps> = ({
   size = 'default',
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    const firstFocusable = overlayRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-
-    panel?.focus();
+    if (!panel) return;
+    const focusableControls = () => Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
+      .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
 
     // Lock the page behind the dialog so scrolling can't strand the panel.
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    if (firstFocusable) firstFocusable.focus();
+    (focusableControls()[0] ?? panel).focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
-      if (event.key !== 'Tab' || !panel) return;
+      if (event.key !== 'Tab') return;
 
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (focusable.length === 0) return;
+      const focusable = focusableControls();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       const active = document.activeElement;
 
       // Keep the tab order inside the panel while it is open.
-      if (event.shiftKey && (active === first || !panel.contains(active))) {
+      if (event.shiftKey && (active === first || !focusable.includes(active as HTMLElement))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && active === last) {
+      } else if (!event.shiftKey && (active === last || !focusable.includes(active as HTMLElement))) {
         event.preventDefault();
         first.focus();
       }
@@ -72,11 +79,10 @@ const Dialog: React.FC<DialogProps> = ({
       // Return the caret to whatever opened the dialog (safely handle removed nodes).
       opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
-      ref={overlayRef}
       className="modal-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();

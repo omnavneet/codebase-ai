@@ -15,7 +15,7 @@ import TopProgressBar from './components/TopProgressBar';
  * real content reads as the same page filling in instead of a page change.
  */
 const SessionSkeleton: React.FC = () => (
-  <div className="app-boot">
+  <main className="app-boot" id="main-content" tabIndex={-1} aria-busy="true">
     <TopProgressBar visible />
     <div className="app-boot-header">
       <div className="skeleton skeleton-brand" />
@@ -30,7 +30,7 @@ const SessionSkeleton: React.FC = () => (
         ))}
       </div>
     </div>
-  </div>
+  </main>
 );
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -46,6 +46,7 @@ function App() {
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
+          <a className="skip-link" href="#main-content">Skip to content</a>
           <Routes>
             <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
             <Route path="/register" element={<Navigate to="/auth?mode=register" replace />} />

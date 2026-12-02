@@ -1,5 +1,6 @@
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,134 +43,59 @@
   background: var(--m3-surface);
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-lg);
-  box-shadow: var(--shadow-lg);
-  padding: 32px;
-  animation: viewEnter var(--m3-duration-long) var(--m3-ease-out) both;
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-8);
 }
 
-/* ---------- Field + its validation message ----------
-   The message sits outside .form-field so the floating label keeps being
-   positioned against the input box alone. */
+.auth-content,
+.auth-form,
+.auth-heading,
 .auth-field-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.auth-tabs {
-  display: flex;
-  flex-direction: row;
-  border-bottom: 1px solid var(--m3-outline-variant);
-  position: relative;
+.auth-content {
+  gap: var(--space-6);
 }
 
-.auth-tab {
-  flex: 1;
-  padding: 14px;
-  border: 0;
-  background: transparent;
-  text-align: center;
-  font-size: var(--text-base);
-  font-weight: var(--font-medium);
+.auth-heading,
+.auth-field-group {
+  gap: var(--space-2);
+}
+
+.auth-heading h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  font-weight: var(--font-semibold);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.auth-heading h1 .spinner {
+  margin-right: var(--space-2);
+}
+
+.auth-heading p,
+.auth-hint {
   color: var(--m3-on-surface-variant);
-  cursor: pointer;
-  transition: color var(--m3-duration-short) var(--m3-ease-out);
+  overflow-wrap: anywhere;
 }
 
-.auth-tab:hover {
-  color: var(--m3-on-surface);
-}
-
-.auth-tab:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
-  border-radius: var(--m3-shape-sm);
-}
-
-.auth-tab.active {
-  color: var(--m3-primary);
-}
-
-.auth-tab-indicator {
-  position: absolute;
-  bottom: 0;
-  height: 3px;
-  background: var(--m3-primary);
-  transition: left var(--m3-duration-medium) var(--m3-easing-standard), 
-              width var(--m3-duration-medium) var(--m3-easing-standard);
-}
-
-.auth-forms-container {
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-}
-
-.auth-forms-slider {
-  display: flex;
-  width: 200%;
-  transition: transform var(--m3-duration-medium) var(--m3-easing-standard);
+.auth-hint {
+  font-size: var(--text-sm);
 }
 
 .auth-form {
-  width: 50%;
-  min-width: 50%;
-  flex-shrink: 0;
-  padding-top: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
-.form-field { 
-  position: relative; 
+.auth-verification-success h1 {
+  color: var(--m3-success);
 }
 
-.form-field input {
-  width: 100%;
-  padding: 22px 16px 8px;
-  background: var(--m3-surface-container);
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-sm);
-  font-size: 16px;
-  color: var(--m3-on-surface);
-  box-sizing: border-box;
-  transition: border-color var(--m3-duration-short) var(--m3-easing-standard),
-              box-shadow var(--m3-duration-short) var(--m3-easing-standard);
-}
-
-.form-field input:focus {
-  border-color: var(--m3-primary);
-  box-shadow: var(--ring-focus);
-  outline: none;
-}
-
-.form-field input.error-input {
-  border-color: var(--m3-error);
-  background: var(--m3-surface);
-}
-
-.form-field input.error-input:focus {
-  box-shadow: var(--ring-error);
-}
-
-.form-field label {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 16px;
-  color: var(--m3-on-surface-variant);
-  pointer-events: none;
-  transition: all var(--m3-duration-medium) var(--m3-easing-standard);
-}
-
-.form-field input:focus + label,
-.form-field input:not(:placeholder-shown) + label {
-  top: 10px;
-  transform: translateY(0);
-  font-size: 12px;
-  color: var(--m3-primary);
+.auth-verification-error h1 {
+  color: var(--m3-error);
 }
 
 .auth-error {
@@ -185,20 +111,11 @@
   border-radius: var(--m3-shape-sm);
 }
 
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .auth-submit {
   width: 100%;
-  height: 48px;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  text-align: center;
   border-radius: var(--m3-shape-full);
   background: var(--m3-primary);
   color: var(--m3-on-primary);
@@ -247,7 +164,6 @@
   text-align: center;
   font-size: 14px;
   color: var(--m3-on-surface-variant);
-  margin-top: 20px;
 }
 
 .auth-footer-link {
@@ -255,6 +171,7 @@
   border: 0;
   background: transparent;
   color: var(--m3-primary);
+  font-size: inherit;
   font-weight: 500;
   cursor: pointer;
   transition: color var(--m3-duration-short) var(--m3-easing-standard);
@@ -272,45 +189,8 @@
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-sm);
   padding: 14px 16px;
-  animation: slideDown 200ms var(--m3-easing-standard) both;
-}
-
-.auth-notice strong {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-md);
-  font-weight: var(--font-semibold);
-  margin-bottom: 6px;
-}
-
-/* In-progress notice: the spinner sits inline with the title. */
-.auth-notice-progress strong {
-  color: var(--m3-on-surface);
-}
-
-.auth-notice p {
-  margin: 0;
-}
-
-.auth-notice.success {
-  background: var(--m3-primary-container);
-  border-color: var(--m3-primary);
-  color: var(--m3-on-primary-container);
-}
-
-.auth-notice.error {
-  background: var(--m3-error-container);
-  border-color: var(--m3-error);
-  color: var(--m3-error);
-}
-
-/* Plain column form used outside the login/register slider. */
-.auth-verify-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
+  overflow-wrap: anywhere;
+  animation: fadeSlideDown var(--m3-duration-medium) var(--m3-ease-out) both;
 }
 
 .auth-resend-link {
