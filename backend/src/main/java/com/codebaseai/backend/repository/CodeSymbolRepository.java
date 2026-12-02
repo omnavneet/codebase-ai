@@ -13,6 +13,10 @@ import com.codebaseai.backend.model.CodeSymbol;
 
 public interface CodeSymbolRepository extends JpaRepository<CodeSymbol, UUID> {
 
+    List<CodeSymbol> findByProjectIdAndFileIdOrderByStartLineAscIdAsc(UUID projectId, UUID fileId);
+
+    boolean existsByIdAndProjectIdAndFileId(UUID id, UUID projectId, UUID fileId);
+
     List<CodeSymbol> findTop2ByProjectIdAndFileIdAndKindAndParentSymbolAndName(
             UUID projectId, UUID fileId, String kind, String parentSymbol, String name);
 

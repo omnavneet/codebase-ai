@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from './Dialog';
+import FileCallers from './FileCallers';
 import { CopyButton } from './PanelKit';
 import './Modal.css';
 
 interface FilePreviewProps {
   file: { fileId: string; path: string; content: string } | null;
+  projectId?: string;
   /**
    * True while the content request is in flight. The panel opens immediately
    * with the path it already knows and a skeleton, so clicking a file always
@@ -20,6 +22,7 @@ interface FilePreviewProps {
   sourceContext?: React.ReactNode;
   inline?: boolean;
   onAttach: (startLine: number, endLine: number) => void;
+  onOpenCaller: (site: { fileId: string; path: string; line: number }) => void;
 }
 
 const formatBytes = (bytes: number) => {
@@ -107,6 +110,7 @@ export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach
 
 const FilePreview: React.FC<FilePreviewProps> = ({
   file,
+  projectId,
   loading = false,
   error = "",
   onRetry,
@@ -116,8 +120,10 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   sourceContext,
   inline = false,
   onAttach,
+  onOpenCaller,
 }) => {
   const paneRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const hasFile = file !== null;
   useEffect(() => {
     if (inline && hasFile) paneRef.current?.focus({ preventScroll: true });
@@ -143,7 +149,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
       <div className="modal-header file-preview-header">
         <div className="file-preview-heading">
           {folder && <span className="file-preview-folder">{folder}/</span>}
-          <h2 className="file-preview-title" id="file-preview-title">
+          <h2 className="file-preview-title" id="file-preview-title" tabIndex={-1} ref={titleRef}>
             {name}
           </h2>
           <p className="file-preview-meta">
@@ -170,6 +176,14 @@ const FilePreview: React.FC<FilePreviewProps> = ({
       </div>
 
       {sourceContext}
+
+      {projectId && !loading && !error && (
+        <FileCallers key={`${projectId}/${file.fileId}`} projectId={projectId} fileId={file.fileId}
+          line={highlightLine} onOpen={site => {
+            titleRef.current?.focus({ preventScroll: true });
+            onOpenCaller(site);
+          }} />
+      )}
 
       {loading ? (
         <div className="file-preview-skeleton" aria-hidden="true">

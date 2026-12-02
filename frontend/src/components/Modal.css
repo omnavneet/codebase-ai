@@ -251,6 +251,65 @@
   flex-shrink: 0;
 }
 
+.file-callers {
+  flex: none;
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--m3-outline-variant);
+  font-size: var(--text-xs);
+}
+
+.file-callers summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 2.5;
+}
+
+.file-callers-body {
+  max-height: min(36vh, 22rem);
+  overflow: auto;
+  padding-block: var(--space-1);
+}
+
+.file-caller-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.file-caller-select select {
+  max-width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-small);
+  background: var(--m3-surface);
+  color: var(--m3-on-surface);
+  font: inherit;
+}
+
+.file-caller-groups, .file-caller-groups ul {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.file-caller-groups strong {
+  overflow-wrap: anywhere;
+}
+
+.file-caller-site {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.file-caller-site code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .file-preview-code {
   margin: 0;
   padding: var(--space-5);

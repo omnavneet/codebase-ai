@@ -20,9 +20,11 @@ import com.codebaseai.backend.dto.ProjectResponse;
 import com.codebaseai.backend.dto.ProjectSettingsRequest;
 import com.codebaseai.backend.dto.ProjectSettingsResponse;
 import com.codebaseai.backend.dto.UploadTourResponse;
+import com.codebaseai.backend.dto.DirectCallersResponse;
 import com.codebaseai.backend.dto.FileComparisonResponse;
 import com.codebaseai.backend.dto.FileComparisonResponse.FileComparison;
 import com.codebaseai.backend.dto.FileComparisonResponse.Status;
+import com.codebaseai.backend.dto.FileSymbolResponse;
 import com.codebaseai.backend.model.ChatAttachment;
 import com.codebaseai.backend.model.CodeChunk;
 import com.codebaseai.backend.model.Project;
@@ -310,6 +312,27 @@ public class ProjectService {
                 "content", readFile(file),
                 "size", String.valueOf(file.getSizeBytes())
         );
+    }
+
+    public List<FileSymbolResponse> getFileSymbols(UUID projectId, UUID fileId, UUID userId) {
+        requirePublishedFile(projectId, fileId, userId);
+        return codeSymbolRepository.findByProjectIdAndFileIdOrderByStartLineAscIdAsc(projectId, fileId)
+                .stream().map(FileSymbolResponse::from).toList();
+    }
+
+    public DirectCallersResponse getDirectCallers(UUID projectId, UUID fileId, UUID declarationId, UUID userId) {
+        requirePublishedFile(projectId, fileId, userId);
+        if (!codeSymbolRepository.existsByIdAndProjectIdAndFileId(declarationId, projectId, fileId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published declaration not found in this file");
+        }
+        return aiServiceClient.directCallers(projectId, fileId, declarationId);
+    }
+
+    private void requirePublishedFile(UUID projectId, UUID fileId, UUID userId) {
+        requireOwnedProject(projectId, userId);
+        if (projectFileRepository.findPublishedFiles(projectId, List.of(fileId)).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published file not found in this project");
+        }
     }
 
     private String readFile(ProjectFile file) {

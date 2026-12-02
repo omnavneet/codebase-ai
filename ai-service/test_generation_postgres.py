@@ -205,6 +205,7 @@ def test_python_callers_follow_scope_and_imports(database, tmp_path):
     assert historical["status"] == "incomplete"
     assert historical["skippedFiles"] == 0
     assert not historical["truncated"]
+    assert len(historical["unresolved"]) == 4
     assert {(site["path"], site["line"], site["reason"]) for site in historical["unresolved"]} == {
         ("src/pkg/usage.py", 11, "dynamic"), ("src/pkg/usage.py", 15, "dynamic"),
         ("src/pkg/usage.py", 17, "dynamic"), ("src/pkg/usage.py", 23, "ambiguous"),
@@ -225,3 +226,7 @@ def test_python_callers_follow_scope_and_imports(database, tmp_path):
     assert tools.direct_callers(project, file_ids[old, path], declaration_ids[old, "src/pkg/other.py"]) is None
     tools.MAX_CALLER_SITES = 1
     assert callers(old, path)["truncated"] is True
+    (tmp_path / ".generations" / project / new / path).unlink()
+    unavailable = callers(new, path)
+    assert unavailable["status"] == "incomplete"
+    assert unavailable["skippedFiles"] == 1

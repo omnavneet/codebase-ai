@@ -159,13 +159,16 @@ def classify_call(scope, call, unsupported, path, modules, target_path, target, 
 
 
 def call_sites(scopes, text, path, file_id, modules, target_path, target, stable):
-    lines = text.split("\n")
+    previews = [line.strip()[:240] for line in text.split("\n")]
     encoded_lines = text.encode("utf-8").split(b"\n")
     reassigned = set().union(*(scope.reassigned_outside_scope for scope in scopes))
+    seen = set()
     for scope in scopes:
         for call, unsupported in scope.calls:
             status = classify_call(scope, call, unsupported, path, modules, target_path, target, stable, reassigned)
-            if status:
+            key = (status, call.lineno, call.col_offset)
+            if status and key not in seen:
+                seen.add(key)
                 function = call.func
                 end = function.col_offset + 240
                 if function.lineno == function.end_lineno:
@@ -176,7 +179,7 @@ def call_sites(scopes, text, path, file_id, modules, target_path, target, stable
                     "path": path,
                     "line": call.lineno,
                     "column": call.col_offset + 1,
-                    "preview": lines[call.lineno - 1].strip()[:240],
+                    "preview": previews[call.lineno - 1],
                     "call": label.decode("utf-8", errors="ignore"),
                     "fromSymbol": getattr(scope.node, "name", None),
                 }

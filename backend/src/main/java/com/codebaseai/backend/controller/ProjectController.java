@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.codebaseai.backend.dto.CreateProjectRequest;
+import com.codebaseai.backend.dto.DirectCallersResponse;
 import com.codebaseai.backend.dto.FileComparisonResponse;
+import com.codebaseai.backend.dto.FileSymbolResponse;
 import com.codebaseai.backend.dto.IndexingJobResponse;
 import com.codebaseai.backend.dto.ProjectResponse;
 import com.codebaseai.backend.dto.SearchRequest;
@@ -123,6 +125,18 @@ public class ProjectController {
             @PathVariable UUID fileId) {
         UUID userId = getCurrentUserId();
         return ResponseEntity.ok(projectService.getFileContent(projectId, fileId, userId));
+    }
+
+    @GetMapping("/{projectId}/files/{fileId}/symbols")
+    public ResponseEntity<List<FileSymbolResponse>> getFileSymbols(
+            @PathVariable UUID projectId, @PathVariable UUID fileId) {
+        return ResponseEntity.ok(projectService.getFileSymbols(projectId, fileId, getCurrentUserId()));
+    }
+
+    @GetMapping("/{projectId}/files/{fileId}/symbols/{declarationId}/callers")
+    public ResponseEntity<DirectCallersResponse> getDirectCallers(
+            @PathVariable UUID projectId, @PathVariable UUID fileId, @PathVariable UUID declarationId) {
+        return ResponseEntity.ok(projectService.getDirectCallers(projectId, fileId, declarationId, getCurrentUserId()));
     }
 
     public record FileComparisonRequest(@NotEmpty @Size(max = 200) List<@NotNull UUID> fileIds) {}

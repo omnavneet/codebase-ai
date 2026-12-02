@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.reactive.function.client.WebClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.codebaseai.backend.config.AppProperties;
+import com.codebaseai.backend.dto.DirectCallersResponse;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -86,6 +88,16 @@ public class AiServiceClient {
                 "embed");
 
         return (List<List<Double>>) response.get("embeddings");
+    }
+
+    public DirectCallersResponse directCallers(UUID projectId, UUID fileId, UUID declarationId) {
+        return block(webClient.get()
+                        .uri(baseUrl() + "/projects/{projectId}/files/{fileId}/symbols/{declarationId}/callers",
+                                projectId, fileId, declarationId)
+                        .header("X-Internal-Token", internalToken())
+                        .retrieve()
+                        .bodyToMono(DirectCallersResponse.class),
+                Duration.ofSeconds(properties.getAiService().getTimeoutSeconds()), "direct callers");
     }
     
     public Map<String, Object> chat(

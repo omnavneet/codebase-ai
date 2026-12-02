@@ -112,6 +112,13 @@ async def health():
         "llm_model": chat_service.model,
     }
 
+@app.get("/projects/{project_id}/files/{file_id}/symbols/{declaration_id}/callers")
+def direct_callers(project_id: uuid.UUID, file_id: uuid.UUID, declaration_id: uuid.UUID):
+    result = agent_tools.direct_callers(str(project_id), str(file_id), str(declaration_id))
+    if result is None:
+        raise HTTPException(status_code=404, detail="Published declaration not found")
+    return result
+
 # NOTE: embed/chat/investigate call blocking LLM/model code, so they are
 # defined as sync endpoints — FastAPI runs those in its threadpool instead
 # of blocking the event loop.

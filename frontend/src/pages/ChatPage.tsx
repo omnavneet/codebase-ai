@@ -678,6 +678,7 @@ const ChatPage: React.FC = () => {
 
       <FilePreview
         file={selectedFile}
+        projectId={projectId}
         inline={!isCompact}
         loading={fileLoading}
         error={fileError}
@@ -693,6 +694,10 @@ const ChatPage: React.FC = () => {
         onRetry={retryFile}
         onClose={closeFile}
         onAttach={attachLines}
+        onOpenCaller={site => {
+          setUploadTour(null)
+          void openFile(site, { line: site.line, end: site.line })
+        }}
       />
     </div>
   )

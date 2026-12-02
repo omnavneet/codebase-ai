@@ -521,8 +521,8 @@ class AgentTools:
                 """, (project_id, generation))
             files = cursor.fetchall()
 
-        if size > self.MAX_CALLER_FILE_BYTES:
-            return {**result, "status": "incomplete", "skippedFiles": len(files), "truncated": True}
+        if size is None or size > self.MAX_CALLER_FILE_BYTES:
+            return {**result, "status": "incomplete", "skippedFiles": len(files), "truncated": size is not None}
         target_source = self._caller_source(project_id, path, generation)
         if target_source is None:
             return {**result, "status": "incomplete", "skippedFiles": len(files)}
@@ -544,6 +544,9 @@ class AgentTools:
                 result["truncated"] = True
                 result["skippedFiles"] += len(files) - index
                 break
+            if size is None:
+                result["skippedFiles"] += 1
+                continue
             if size > min(remaining_bytes, self.MAX_CALLER_FILE_BYTES):
                 result["truncated"] = True
                 result["skippedFiles"] += 1
