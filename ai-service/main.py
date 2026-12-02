@@ -202,6 +202,9 @@ def investigate(request: AgentRequest):
             request.question, request.project_id, request_id=request_id,
             instructions=request.instructions)
         return AgentResponse(**result)
+    except AgentRateLimitError as e:
+        raise HTTPException(status_code=429, detail="Model provider rate limit reached",
+                            headers={"Retry-After": e.retry_after} if e.retry_after is not None else None) from e
     except Exception as e:
         logger.exception("Agent investigation failed request_id=%s", request_id)
         raise HTTPException(status_code=502, detail="Agent investigation failed") from e

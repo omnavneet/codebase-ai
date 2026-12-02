@@ -37,6 +37,19 @@ def test_prompt_distinguishes_selected_lines_from_retrieved_context():
     assert "\n\nFile: support.py\n" in prompt
 
 
+def test_chat_returns_canonical_prose_citations_and_preserves_code_samples():
+    answer = ("See `billing/receipts.py` lines\u202f3‑4 and billing/receipts.py (line 5). "
+              "Also **billing/receipts.py** lines 3‑6 and billing/receipts.py:3‑5.\n"
+              "```text\nbilling/receipts.py lines 3–4\n```")
+    message = types.SimpleNamespace(content=answer)
+    completion = types.SimpleNamespace(create=lambda **kw: types.SimpleNamespace(
+        choices=[types.SimpleNamespace(message=message)]))
+    result = make_service(completion).generate_answer("Where?", [])
+    assert result == ("See `billing/receipts.py:3-4` and billing/receipts.py:5. "
+                      "Also **billing/receipts.py:3-6** and billing/receipts.py:3-5.\n"
+                      "```text\nbilling/receipts.py lines 3–4\n```")
+
+
 def test_context_retry_keeps_summary_and_most_recent_turns():
     class Completion:
         def __init__(self):

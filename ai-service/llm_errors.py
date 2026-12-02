@@ -35,9 +35,10 @@ class AgentContextError(RuntimeError):
 class AgentRateLimitError(RuntimeError):
     """The provider rate-limited the run and the wait is too long to honour."""
 
-    def __init__(self, message: str, wait_seconds: int = 30):
+    def __init__(self, message: str, wait_seconds: int = 30, retry_after: Optional[str] = None):
         super().__init__(message)
         self.wait_seconds = wait_seconds
+        self.retry_after = retry_after
 
 
 def http_status(exc: BaseException) -> Optional[int]:
@@ -49,8 +50,7 @@ def http_status(exc: BaseException) -> Optional[int]:
     return status if isinstance(status, int) else None
 
 
-def retry_after_seconds(exc: BaseException) -> Optional[float]:
-    """Retry-After hint from a429, in seconds (None when absent/unparseable)."""
+def retry_after_header(exc: BaseException) -> Optional[str]:
     for headers in (
         getattr(exc, "headers", None),
         getattr(getattr(exc, "response", None), "headers", None),
@@ -63,13 +63,17 @@ def retry_after_seconds(exc: BaseException) -> Optional[float]:
                 raw = headers.get("retry-after")
         except Exception:
             continue
-        if raw is None:
-            continue
-        try:
-            return max(0.0, float(str(raw).strip()))
-        except (TypeError, ValueError):
-            return None  # HTTP-date form: callers fall back to their default
+        if raw is not None:
+            return str(raw).strip()
     return None
+
+
+def retry_after_seconds(exc: BaseException) -> Optional[float]:
+    """Numeric wait for short local retries. HTTP dates are relayed unchanged."""
+    try:
+        return max(0.0, float(retry_after_header(exc)))
+    except (TypeError, ValueError):
+        return None
 
 
 def is_rate_limit_error(exc: BaseException) -> bool:

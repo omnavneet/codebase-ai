@@ -10,6 +10,8 @@ import json
 import threading
 import types
 
+import pytest
+
 from agent import CodebaseAgent
 from agent_tools import AgentTools
 from tool_registry import REGISTRY
@@ -229,6 +231,7 @@ def test_investigate_reads_distinct_ranges_and_retries_failed_reads(tmp_path, mo
         types.SimpleNamespace(content=None, tool_calls=[read("four-retry", line=4), read("three-repeat", line=3)]),
         types.SimpleNamespace(content="done", tool_calls=None),
     ])
+    agent.max_iterations = 5  # Inspect the tool-result messages in the fourth tool-capable call.
 
     result = agent.investigate("read the file", "project-7")
 
@@ -278,6 +281,77 @@ def test_investigation_returns_pinned_citations_only_for_observed_lines():
     assert result["citations"] == [{"file_path": "src/app.py", "file_id": "old-file",
                                     "start_line": 5, "end_line": 5, "content": "visible\n",
                                     "reference_paths": ["src/app.py"]}]
+
+
+@pytest.mark.parametrize(("last_line", "content"), [(5, "three\nfour\n"), (4, "three\nfour\nfive\n")])
+def test_prose_range_is_verified_against_the_pinned_observation(last_line, content):
+    path = "billing/receipts.py"
+    call = types.SimpleNamespace(id="read", function=types.SimpleNamespace(
+        name="read_file", arguments=json.dumps({"file_path": path})))
+    agent = make_agent(responses=[
+        types.SimpleNamespace(content=None, tool_calls=[call]),
+        types.SimpleNamespace(content=f"{path} lines 3–4; {path} lines 3–5.", tool_calls=None),
+    ])
+    agent.mcp.call_tool = lambda *_: {"file_path": path, "start_line": 3, "end_line": last_line,
+                                      "content": content}
+    agent.generation_resolver = lambda *_args, **_kw: "pinned"
+    def resolve_ids(project, paths, generation, **_kw):
+        assert (project, paths, generation) == ("project", [path], "pinned")
+        return {path: "pinned-file"}
+    agent.resolve_source_ids = resolve_ids
+    events = []
+    result = agent.investigate("Where?", "project", on_event=events.append)
+    assert events[-1]["answer"] == result["answer"] == f"{path}:3-4; {path}:3-5."
+    assert result["citations"] == [{"file_path": path, "file_id": "pinned-file",
+                                    "start_line": 3, "end_line": 4, "content": "three\nfour\n",
+                                    "reference_paths": [path]}]
+
+
+@pytest.mark.parametrize("answer", ["No provider is configured.\n\n**Answer:** NOT IN REPOSITORY.",
+                                    "**NOT IN REPOSITORY**\n\nThe search found no provider."])
+def test_missing_answer_obeys_requested_exact_response(answer):
+    agent = make_agent(responses=[types.SimpleNamespace(content=answer, tool_calls=None)])
+    result = agent.investigate("Which provider? If absent, respond only with NOT IN REPOSITORY.", "p")
+    assert result["answer"] == "NOT IN REPOSITORY"
+    assert result["citations"] == []
+
+
+@pytest.mark.parametrize(("question", "answer"), [
+    ("Which provider? If absent, respond only with NOT IN REPOSITORY.", "Stripe, per billing.py:3."),
+    ("What does NOT IN REPOSITORY mean?", "It is an error.\n\n**Answer:** NOT IN REPOSITORY."),
+])
+def test_abstention_preserves_supported_answers_and_ordinary_questions(question, answer):
+    agent = make_agent(responses=[types.SimpleNamespace(content=answer, tool_calls=None)])
+    assert agent.investigate(question, "p")["answer"] == answer
+
+
+def test_bounded_final_call_uses_evidence_and_the_requested_abstention_format():
+    question = "Which provider? If absent, respond only with NOT IN REPOSITORY."
+    call = types.SimpleNamespace(id="grep", function=types.SimpleNamespace(
+        name="grep", arguments='{"pattern":"provider"}'))
+    agent = make_agent(responses=[
+        types.SimpleNamespace(content=None, tool_calls=[call]),
+        types.SimpleNamespace(content='{"answer":null}', tool_calls=None),
+    ])
+    agent.mcp.call_tool = lambda *_: {"pattern": "provider", "matches": [], "files_scanned": 2}
+    agent.max_iterations = 2
+    assert agent.investigate(question, "p")["answer"] == "NOT IN REPOSITORY"
+    final = agent.client.chat.completions.requests[-1]
+    assert "tools" not in final and "tool_choice" not in final
+    assert final["response_format"] == {"type": "json_object"}
+    assert [m["role"] for m in final["messages"]] == ["system", "user"]
+    prompt = "\n".join(m["content"] for m in final["messages"] if isinstance(m, dict))
+    assert question in prompt and '"files_scanned": 2' in prompt
+    assert "search_code" not in final["messages"][0]["content"]
+
+
+def test_bounded_final_call_preserves_an_established_answer():
+    answer = "See provider.py lines 3–4 for the configured provider."
+    message = types.SimpleNamespace(content=json.dumps({"answer": answer}), tool_calls=None)
+    agent = make_agent(responses=[message])
+    agent.max_iterations = 1
+    result = agent.investigate("Which provider? If absent, respond only with NOT IN REPOSITORY.", "p")
+    assert result["answer"] == "See provider.py:3-4 for the configured provider."
 
 
 def test_concurrent_investigations_keep_independent_context_retries():

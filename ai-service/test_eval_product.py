@@ -95,3 +95,4 @@ def test_product_rubric_rejects_unsupported_citation_and_guess():
     verdict = product_eval.score_answer(candidate, facts, fixture["files"], [])
     assert verdict["answer_pass"] and not verdict["citation_pass"]
     assert not product_eval.score_answer("NOT IN REPOSITORY, probably Stripe.", abstention, fixture["files"])["abstained"]
+    assert not product_eval.score_answer("**NOT IN REPOSITORY.**", abstention, fixture["files"])["abstained"]

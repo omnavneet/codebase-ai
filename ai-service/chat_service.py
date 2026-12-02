@@ -6,6 +6,7 @@ from typing import Any, Dict, Generator, List
 from groq import Groq
 from dotenv import load_dotenv
 
+from citation_evidence import normalize_prose_citations
 from llm_errors import is_context_length_error, is_rate_limit_error, retry_after_seconds
 
 load_dotenv()
@@ -108,7 +109,7 @@ Question: {question}{style_block}"""
         """Generate answer using Groq"""
         response = self._create(question, context, history, stream=False, instructions=instructions)
 
-        return response.choices[0].message.content
+        return normalize_prose_citations(response.choices[0].message.content or "")
 
     def generate_answer_stream(self, question, context, history=None, instructions=None) -> Generator[str, None, None]:
         """Yield answer content deltas as they arrive from Groq."""
