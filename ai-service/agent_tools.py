@@ -1,3 +1,4 @@
+import ast
 import logging
 import math
 import os
@@ -13,6 +14,7 @@ from typing import Any, Dict, List, Optional
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
+from python_callers import FUNCTIONS, call_sites, module_paths, scopes_for
 from storage import LocalStorage, create_storage, normalize_relative_path
 
 logger = logging.getLogger(__name__)
@@ -41,6 +43,10 @@ class AgentTools:
     # Bounds for grep, so a large project cannot turn into thousands of reads.
     MAX_GREP_FILES = 300
     MAX_GREP_MATCHES = 50
+    MAX_CALLER_FILES = 300
+    MAX_CALLER_FILE_BYTES = 256 * 1024
+    MAX_CALLER_SOURCE_BYTES = 4 * 1024 * 1024
+    MAX_CALLER_SITES = 50
 
     # Context-budget caps for tool results (env-overridable, tokens ~ chars/4):
     # AGENT_TOOL_READ_MAX_LINES / AGENT_TOOL_READ_MAX_CHARS cap read_file,
@@ -479,8 +485,8 @@ class AgentTools:
     def project_symbols(self, project_id: str) -> List[Dict[str, Any]]:
         rows = self._query_rows(
             """
-            SELECT s.name, s.kind, s.parent_symbol, s.start_line, s.end_line,
-                   s.signature, f.path AS file_path, s.file_id
+            SELECT s.id, s.name, s.kind, s.parent_symbol, s.start_line, s.end_line,
+                   s.signature, f.path AS file_path, s.file_id, f.language
             FROM code_symbols s
             JOIN files f ON s.file_id = f.id
             WHERE s.project_id = %s AND f.generation_id IS NOT DISTINCT FROM %s::uuid
@@ -491,6 +497,84 @@ class AgentTools:
         for row in rows:
             row["file_id"] = str(row["file_id"])
         return rows
+
+    def direct_callers(self, project_id: str, file_id: str, declaration_id: str) -> Optional[Dict[str, Any]]:
+        with self._generation_cursor(5) as cursor:
+            cursor.execute("""
+                SELECT f.generation_id, f.path, f.language, f.size_bytes, s.name, s.kind, s.parent_symbol, s.start_line
+                FROM code_symbols s JOIN files f ON f.id = s.file_id AND f.project_id = s.project_id
+                JOIN published_generations g ON g.project_id = f.project_id AND g.generation_id = f.generation_id
+                WHERE s.project_id = %s AND f.id = %s AND s.id = %s
+                """, (project_id, file_id, declaration_id))
+            declaration = cursor.fetchone()
+            if declaration is None:
+                return None
+            generation, path, language, size, name, kind, parent, start = declaration
+            result = {"generationId": generation, "status": "complete", "callers": [], "unresolved": [],
+                      "skippedFiles": 0, "truncated": False}
+            if language != "python" or kind != "function" or parent is not None:
+                return {**result, "status": "unsupported"}
+            cursor.execute("""
+                SELECT id, path, size_bytes FROM files
+                WHERE project_id = %s AND generation_id = %s AND language = 'python'
+                ORDER BY path, id
+                """, (project_id, generation))
+            files = cursor.fetchall()
+
+        if size > self.MAX_CALLER_FILE_BYTES:
+            return {**result, "status": "incomplete", "skippedFiles": len(files), "truncated": True}
+        target_source = self._caller_source(project_id, path, generation)
+        if target_source is None:
+            return {**result, "status": "incomplete", "skippedFiles": len(files)}
+        _, target_scopes = target_source
+        module = target_scopes[0]
+        tree = module.node
+        target = next((node for node in tree.body if isinstance(node, FUNCTIONS) and node.name == name
+                       and min((item.lineno for item in node.decorator_list), default=node.lineno) == start), None)
+        if target is None or target.decorator_list:
+            return {**result, "status": "unsupported"}
+
+        stable = len(module.bindings[name]) == 1 and not module.wildcard and not any(
+            name in scope.reassigned_outside_scope for scope in target_scopes)
+        modules = module_paths(file_path for _, file_path, _ in files)
+        deadline = time.monotonic() + 8
+        remaining_bytes = self.MAX_CALLER_SOURCE_BYTES
+        for index, (site_file_id, site_path, size) in enumerate(files):
+            if index >= self.MAX_CALLER_FILES or time.monotonic() >= deadline:
+                result["truncated"] = True
+                result["skippedFiles"] += len(files) - index
+                break
+            if size > min(remaining_bytes, self.MAX_CALLER_FILE_BYTES):
+                result["truncated"] = True
+                result["skippedFiles"] += 1
+                continue
+            remaining_bytes -= size
+            source = target_source if site_file_id == file_id else self._caller_source(project_id, site_path, generation)
+            if source is None:
+                result["skippedFiles"] += 1
+                continue
+            text, scopes = source
+            for status, site in call_sites(scopes, text, site_path, site_file_id, modules, path, target, stable):
+                sites = result["callers" if status == "resolved" else "unresolved"]
+                if len(sites) < self.MAX_CALLER_SITES:
+                    sites.append(site if status == "resolved" else {**site, "reason": status})
+                else:
+                    result["truncated"] = True
+        if not stable or result["unresolved"] or result["skippedFiles"] or result["truncated"]:
+            result["status"] = "incomplete"
+        for sites in (result["callers"], result["unresolved"]):
+            sites.sort(key=lambda site: (site["path"], site["line"], site["column"]))
+        return result
+
+    def _caller_source(self, project_id, path, generation):
+        try:
+            text = self.storage.read_text(project_id, path, generation).removeprefix("\ufeff")
+            return text, scopes_for(ast.parse(text))
+        except (SyntaxError, RecursionError, ValueError):
+            return None
+        except Exception:
+            logger.warning("Could not read indexed source for caller analysis")
+            return None
 
     def analyze_symbol(self, name: str, project_id: str, file_path: Optional[str] = None) -> Dict[str, Any]:
         """Deep-dive one declared symbol: its source, who calls it, what it calls.
@@ -526,12 +610,24 @@ class AgentTools:
             if scoped:
                 candidates = scoped
 
-        callers = self._callers_of(project_id, name)
+        notes = []
+        if len(candidates) == 1 and candidates[0]["language"] == "python":
+            candidate = candidates[0]
+            analysis = self.direct_callers(project_id, candidate["file_id"], candidate["id"])
+            callers = [{"file_path": site["path"], "file_id": site["fileId"], "line": site["line"],
+                        "from_symbol": site["fromSymbol"], "call": site["call"], "dynamic": False}
+                       for site in analysis["callers"]] if analysis else []
+            if analysis is None or analysis["status"] != "complete":
+                notes.append("Python caller analysis is unavailable or incomplete for this declaration")
+        elif any(candidate["language"] == "python" for candidate in candidates):
+            callers = []
+            notes.append("Select a single Python declaration to resolve its callers")
+        else:
+            callers = self._callers_of(project_id, name)
         callees: List[Dict[str, Any]] = []
         for candidate in candidates[:3]:
             callees.extend(self._callees_of(project_id, candidate, symbols))
 
-        notes = []
         dynamic = [c for c in callers if c.get("dynamic")]
         if dynamic:
             notes.append("{} call site(s) are dynamic and could not be resolved statically".format(len(dynamic)))
