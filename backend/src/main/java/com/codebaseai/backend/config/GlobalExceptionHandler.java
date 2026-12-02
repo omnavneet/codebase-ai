@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.reactive.function.client.WebClientException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.codebaseai.backend.dto.ApiErrorResponse;
@@ -85,6 +87,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(WebClientException.class)
     public ResponseEntity<ApiErrorResponse> handleAiServiceFailure(
             WebClientException ex, HttpServletRequest request) {
+        if (ex instanceof WebClientResponseException.TooManyRequests limited) {
+            var response = build(HttpStatus.TOO_MANY_REQUESTS,
+                    "Model provider rate limit reached. Please try again.", request, List.of());
+            String retryAfter = limited.getHeaders().getFirst(HttpHeaders.RETRY_AFTER);
+            return retryAfter == null ? response : ResponseEntity.status(response.getStatusCode())
+                    .header(HttpHeaders.RETRY_AFTER, retryAfter).body(response.getBody());
+        }
         log.error("AI service call failed for {} {}", request.getMethod(), request.getRequestURI(), ex);
         return build(HttpStatus.BAD_GATEWAY,
                 "The AI service did not answer successfully. Please try again.", request, List.of());

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.codebaseai.backend.config.AppProperties;
@@ -61,12 +62,14 @@ public class AiServiceClient {
 
     /**
      * Block on a single-shot AI call with a bounded timeout. Transport failures,
-     * HTTP error statuses and timeouts all surface as 502 with a clear reason,
+     * HTTP errors other than rate limits, and timeouts surface as 502,
      * so a hung AI service can never pin a Tomcat thread forever.
      */
     private <T> T block(Mono<T> mono, Duration timeout, String call) {
         try {
             return mono.block(timeout);
+        } catch (WebClientResponseException.TooManyRequests e) {
+            throw e;
         } catch (WebClientException | IllegalStateException e) {
             log.error("AI service call '{}' failed", call, e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
