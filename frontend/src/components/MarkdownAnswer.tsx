@@ -20,6 +20,34 @@ const CITATION_SOURCE = new RegExp(
   'g',
 );
 
+// Streamed chat and older saved messages may contain a backtick-wrapped
+// path followed by prose outside the code span. Normalize before Markdown
+// splits those into separate nodes, leaving fenced samples literal.
+const PROSE_REFERENCE = new RegExp(
+  /(?<![\w./-])(\*{0,2})(`?)([\w./-]+\.[\w-]+)\2\1/.source +
+  /(?::|,?[^\S\n]+(\()?lines?[^\S\n]+)(\d+)/.source +
+  /(?:[^\S\n]*[-‐‑‒–—−][^\S\n]*(\d+))?(\))?/.source, 'gi',
+);
+const normalizeProseCitations = (content: string) => {
+  let fence = '';
+  return content.split('\n').map(line => {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker?.startsWith(fence) && line.trim() === marker) fence = '';
+      return line;
+    }
+    if (marker) {
+      fence = marker;
+      return line;
+    }
+    return line.replace(PROSE_REFERENCE, (match, emphasis, quote, path, open, start, end, close) => {
+      if (open && !close) return match;
+      const citation = `${path}:${start}${end ? '-' + end : ''}`;
+      return `${emphasis}${quote}${citation}${quote}${emphasis}${!open && close ? close : ''}`;
+    });
+  }).join('\n');
+};
+
 const splitText = (
   text: string,
   onCitationClick: CitationClickHandler,
@@ -174,6 +202,29 @@ interface MarkdownAnswerProps {
   className?: string;
 }
 
+function evidenceResolver(evidence?: Citation[], verifiedCitations?: boolean): ResolveCitation {
+  if (!evidence?.length) return () => null;
+  if (verifiedCitations) {
+    return (path, start, end) => {
+      const source = evidence.find(item => item.file_id && item.start_line === start && item.end_line === end
+        && (item.reference_paths ?? [item.file_path]).includes(path));
+      return source?.file_path && source.file_id
+        ? { path: source.file_path, fileId: source.file_id, others: [] } : null;
+    };
+  }
+  const resolvePath = createCitationResolver(
+    [...new Set(evidence.flatMap(source => source.file_path ? [source.file_path] : []))],
+  );
+  return (path, start, end) => {
+    const resolved = resolvePath(path);
+    if (!resolved) return null;
+    const source = evidence.find(item =>
+      item.file_id && item.file_path === resolved.path && item.start_line <= start && item.end_line >= end,
+    );
+    return source?.file_id ? { ...resolved, fileId: source.file_id } : null;
+  };
+}
+
 const MarkdownAnswer: React.FC<MarkdownAnswerProps> = ({
   content,
   onCitationClick,
@@ -181,28 +232,9 @@ const MarkdownAnswer: React.FC<MarkdownAnswerProps> = ({
   verifiedCitations,
   className,
 }) => {
-  const resolve = React.useMemo<ResolveCitation>(() => {
-    if (!evidence?.length) return () => null;
-    if (verifiedCitations) {
-      return (path, start, end) => {
-        const source = evidence.find(item => item.file_id && item.start_line === start && item.end_line === end
-          && (item.reference_paths ?? [item.file_path]).includes(path));
-        return source?.file_path && source.file_id
-          ? { path: source.file_path, fileId: source.file_id, others: [] } : null;
-      };
-    }
-    const resolvePath = createCitationResolver(
-      [...new Set(evidence.flatMap(source => source.file_path ? [source.file_path] : []))],
-    );
-    return (path, start, end) => {
-      const resolved = resolvePath(path);
-      if (!resolved) return null;
-      const source = evidence.find(item =>
-        item.file_id && item.file_path === resolved.path && item.start_line <= start && item.end_line >= end,
-      );
-      return source?.file_id ? { ...resolved, fileId: source.file_id } : null;
-    };
-  }, [evidence, verifiedCitations]);
+  const resolve = React.useMemo(
+    () => evidenceResolver(evidence, verifiedCitations), [evidence, verifiedCitations],
+  );
 
   return (
     <div className={['markdown-body', className].filter(Boolean).join(' ')}>
@@ -210,7 +242,7 @@ const MarkdownAnswer: React.FC<MarkdownAnswerProps> = ({
         remarkPlugins={[remarkGfm]}
         components={buildComponents(onCitationClick, resolve) as never}
       >
-        {content}
+        {normalizeProseCitations(content)}
       </ReactMarkdown>
     </div>
   );

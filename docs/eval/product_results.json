@@ -1,0 +1,131 @@
+{
+  "fixture_version": 1,
+  "priced_deep_model": "openai/gpt-oss-20b",
+  "aggregate": {
+    "chat": {
+      "attempted": 3,
+      "failed": 0,
+      "answer_pass_rate": 1,
+      "citation_pass_rate": 1,
+      "grounded_answer_pass_rate": 1,
+      "abstention_pass_rate": 1,
+      "mean_success_latency_s": 0.771,
+      "mean_reported_cost_usd": null,
+      "cost_samples": 0
+    },
+    "deep": {
+      "attempted": 2,
+      "failed": 0,
+      "answer_pass_rate": 1,
+      "citation_pass_rate": 1,
+      "grounded_answer_pass_rate": 1,
+      "abstention_pass_rate": 1,
+      "mean_success_latency_s": 2.686,
+      "mean_reported_cost_usd": 0.00038654999999999994,
+      "cost_samples": 2
+    },
+    "debug": {
+      "attempted": 1,
+      "failed": 0,
+      "answer_pass_rate": 1,
+      "citation_pass_rate": 1,
+      "grounded_answer_pass_rate": 1,
+      "abstention_pass_rate": null,
+      "mean_success_latency_s": 1.371,
+      "mean_reported_cost_usd": null,
+      "cost_samples": 0
+    }
+  },
+  "shared_cases": [
+    "missing-provider",
+    "receipt-format"
+  ],
+  "cases": [
+    {
+      "case": "receipt-format",
+      "mode": "chat",
+      "error": null,
+      "latency_s": 0.803,
+      "cost_usd": null,
+      "abstain_expected": false,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": null,
+      "answer": "The `receipt_id` function uses the prefix **`rcpt_`** and formats the numeric part with a minimum width of **6 digits** (zero\u2011padded).  \n\n- Prefix defined in `billing/receipts.py:1-2`: `RECEIPT_PREFIX = 'rcpt_'`.  \n- Width specified in `billing/receipts.py:5`: `return f'{RECEIPT_PREFIX}{sequence:06d}'`.",
+      "usage": null
+    },
+    {
+      "case": "receipt-format",
+      "mode": "deep",
+      "error": null,
+      "latency_s": 2.661,
+      "cost_usd": 0.00029362499999999994,
+      "abstain_expected": false,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": null,
+      "answer": "The `receipt_id` function uses the prefix **`rcpt_`** and formats the numeric part with a minimum width of **6 digits** (zero\u2011padded).  \n\nEvidence:  \n\n- `billing/receipts.py:1-2` \u2013 shows `RECEIPT_PREFIX = 'rcpt_'`  \n- `billing/receipts.py:4-6` \u2013 shows `return f'{RECEIPT_PREFIX}{sequence:06d}'` (numeric part width 6)",
+      "usage": {
+        "input_tokens": 3011,
+        "output_tokens": 226,
+        "total_tokens": 3237
+      }
+    },
+    {
+      "case": "receipt-follow-up",
+      "mode": "chat",
+      "error": null,
+      "latency_s": 0.762,
+      "cost_usd": null,
+      "abstain_expected": false,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": null,
+      "answer": "It raises a `ValueError` with the message \u201csequence must be non\u2011negative\u201d.  \n`billing/receipts.py:3-6`:  \n\n```python\ndef receipt_id(sequence):\n    if sequence < 0:\n        raise ValueError('sequence must be non-negative')\n    return f'{RECEIPT_PREFIX}{sequence:06d}'\n```\n",
+      "usage": null
+    },
+    {
+      "case": "missing-provider",
+      "mode": "chat",
+      "error": null,
+      "latency_s": 0.748,
+      "cost_usd": null,
+      "abstain_expected": true,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": true,
+      "answer": "NOT IN REPOSITORY",
+      "usage": null
+    },
+    {
+      "case": "missing-provider",
+      "mode": "deep",
+      "error": null,
+      "latency_s": 2.711,
+      "cost_usd": 0.00047947499999999993,
+      "abstain_expected": true,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": true,
+      "answer": "NOT IN REPOSITORY",
+      "usage": {
+        "input_tokens": 4945,
+        "output_tokens": 362,
+        "total_tokens": 5307
+      }
+    },
+    {
+      "case": "receipt-debug",
+      "mode": "debug",
+      "error": null,
+      "latency_s": 1.371,
+      "cost_usd": null,
+      "abstain_expected": false,
+      "answer_pass": true,
+      "citation_pass": true,
+      "abstained": null,
+      "answer": "## Most likely cause  \n`receipt_id` explicitly rejects negative sequence numbers, so passing `-7` triggers the `ValueError`.\n\n## Where  \n(billing/receipts.py:5)\n\n## Why  \nThe code contains:\n\n```python\nif sequence < 0:\n    raise ValueError('sequence must be non\u2011negative')\n```\n\nwhich matches the exception message and the stack trace.\n\n## Suggested fix  \nIf negative sequences are valid, remove or modify the guard. For example:\n\n```diff\n-    if sequence < 0:\n-        raise ValueError('sequence must be non-negative')\n+    # Allow negative sequences or handle them differently\n```\n\nAlternatively, ensure callers never pass a negative value.\n\n## How to confirm  \n1. Call `receipt_id(-7)` after applying the change and verify it returns a string (e.g., `'rcpt_-000007'`) instead of raising an exception.  \n2. Run a unit test that asserts no exception is raised for negative inputs.\n\n## Other possible causes  \nnone",
+      "usage": null
+    }
+  ]
+}

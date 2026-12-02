@@ -22,3 +22,9 @@ On 2026-12-02, two six-request runs exercised application commit `304608e003aa3c
 Each run grounded 1 of 4 supported answers (25%). All successful supported Chat and Deep Investigate responses passed the fact checks. They gave file and line references in prose, which the citation parser recognized only as file paths and scored as ungrounded. Deep Investigate's first missing-provider answer reached the expected conclusion with extra prose and missed the fixture's exact abstention requirement. Both Debug answers passed the exception and citation checks.
 
 In run 2, Deep Investigate returned HTTP 502 for the receipt-format and missing-provider cases after 3.441 s and 7.881 s. The AI service logged upstream HTTP 429 rate-limit errors for both. The harness exited successfully on run 1 and with status 1 on run 2. Model-quality thresholds remain open.
+
+## Verification after the fixes
+
+On 2026-12-02, all six requests completed with Groq `openai/gpt-oss-20b`. All four supported answers passed the fact and citation checks. Chat and Deep Investigate each returned exactly `NOT IN REPOSITORY` for the missing provider. The run opened the returned file IDs through the authenticated file-content endpoint and matched the contents against the uploaded fixture. [Six-request results](product_results.json)
+
+The run paused for 65 seconds before starting the missing-provider conversation to allow the provider's token window to reset. An earlier unpaced run returned HTTP 429 through the public Deep Investigate endpoint. Regression tests cover numeric and HTTP-date `Retry-After` values and a 429 without the header.

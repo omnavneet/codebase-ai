@@ -21,7 +21,7 @@ OUTPUT = REPO_ROOT / "docs" / "eval" / "product_results.json"
 def score_answer(answer, case, files, observed=None):
     citations = [ref for ref in parse_citations(answer) if ref.start_line is not None]
     if case.get("abstain"):
-        abstained = re.fullmatch(r"\s*[*`]*NOT IN REPOSITORY[.*`\s]*", answer, re.IGNORECASE) is not None
+        abstained = answer == "NOT IN REPOSITORY"
         return {"answer_pass": abstained, "citation_pass": not citations, "abstained": abstained}
 
     expected_path, first, last = case["source"]
