@@ -115,9 +115,15 @@ Question: {question}{style_block}"""
         """Yield answer content deltas as they arrive from Groq."""
         stream = self._create(question, context, history, stream=True, instructions=instructions)
 
+        finished = False
         for chunk in stream:
             if not chunk.choices:
                 continue
-            delta = chunk.choices[0].delta
+            choice = chunk.choices[0]
+            finished = finished or choice.finish_reason is not None
+            delta = choice.delta
             if delta and delta.content:
                 yield delta.content
+
+        if not finished:
+            raise RuntimeError("Groq chat stream ended without a finish reason")

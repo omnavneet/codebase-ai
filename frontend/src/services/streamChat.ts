@@ -15,7 +15,6 @@ export interface StreamHandlers {
   onError: (message: string) => void;
 }
 
-/** JSON bodies emitted by the backend for each SSE event type. */
 interface StreamEventPayload {
   citations?: unknown[];
   t?: string;
@@ -107,7 +106,6 @@ const processEvent = (rawEvent: string) => {
       handlers.onToken(payload.t ?? '');
     } else if (event === 'done') {
       handlers.onDone?.(payload.messageId ?? '');
-      // Handle context indicator from the done event
       handlers.onContext?.(payload.context);
       // `done` is the authoritative end-of-answer signal. Stop reading
       // immediately: dev proxies (and some intermediaries) keep the SSE
@@ -116,7 +114,6 @@ const processEvent = (rawEvent: string) => {
       return true;
     } else if (event === 'error') {
       handlers.onError(payload.message ?? 'The answer stream failed.');
-      // `error` is terminal as well — see `done` above.
       return true;
     }
     return false;
@@ -155,9 +152,6 @@ const processEvent = (rawEvent: string) => {
         const isTerminal = processEvent(buffer.slice(0, boundary.index));
         buffer = buffer.slice(boundary.index + boundary.length);
         if (isTerminal) {
-          // Terminal event received: the answer is complete. Cancel the
-          // reader (closing the connection, which the proxy fails to do)
-          // and settle the promise.
           await reader.cancel().catch(() => {});
           return;
         }

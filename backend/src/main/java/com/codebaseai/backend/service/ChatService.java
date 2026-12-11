@@ -294,7 +294,7 @@ public class ChatService {
                     prepared.context(), prepared.history(), prepared.regenerate(), prepared.usedChars(),
                     prepared.chatInstructions(), turn);
         } catch (RuntimeException e) {
-            turns.interrupt(turn);
+            interruptTurn(turn);
             throw e;
         }
     }
@@ -318,7 +318,7 @@ public class ChatService {
             CompletableFuture.runAsync(() -> maybeSummarize(turn.conversationId()));
             return result;
         } catch (Exception e) {
-            if (!turn.completed()) turns.interrupt(turn);
+            if (!turn.completed()) interruptTurn(turn);
             if (e instanceof RuntimeException runtime) throw runtime;
             throw new IllegalStateException("Could not save chat answer", e);
         }
@@ -346,7 +346,7 @@ public class ChatService {
         AtomicReference<Disposable> subscription = new AtomicReference<>();
         Runnable interrupt = () -> {
             if (terminal.compareAndSet(false, true)) {
-                try { turns.interrupt(turn); } catch (RuntimeException e) { log.warn("Could not interrupt chat", e); }
+                interruptTurn(turn);
             }
             Disposable active = subscription.get();
             if (active != null) active.dispose();
@@ -375,20 +375,20 @@ public class ChatService {
                 try { emitter.send(SseEmitter.event().name("token").data(Map.of("t", token))); }
                 catch (IOException | RuntimeException e) { interrupt.run(); }
             } else if ("error".equals(type) && terminal.compareAndSet(false, true)) {
-                turns.interrupt(turn);
+                interruptTurn(turn);
                 sendError(emitter, errorPayload(data, "The AI service failed while generating the answer.", "upstream_error"));
                 completeQuietly(emitter);
             }
         }, error -> {
             if (terminal.compareAndSet(false, true)) {
-                turns.interrupt(turn);
+                interruptTurn(turn);
                 sendError(emitter, AiStreamErrors.describe(error));
                 completeQuietly(emitter);
             }
         }, () -> {
             if (!terminal.compareAndSet(false, true)) return;
             if (!upstreamDone.get() || answer.length() == 0) {
-                turns.interrupt(turn);
+                interruptTurn(turn);
                 sendError(emitter, Map.of("message", "The answer ended before completing.", "code", "interrupted"));
                 completeQuietly(emitter);
                 return;
@@ -404,13 +404,21 @@ public class ChatService {
                         "context", Map.of("usedChars", usedChars, "budgetChars", budgetChars))));
             } catch (Exception e) {
                 log.error("Could not save chat answer", e);
-                try { turns.interrupt(turn); } catch (RuntimeException ignored) { }
+                interruptTurn(turn);
                 sendError(emitter, Map.of("message", "The answer could not be saved.", "code", "persistence_error"));
             }
             completeQuietly(emitter);
         });
         subscription.set(active);
         if (terminal.get()) active.dispose();
+    }
+
+    private void interruptTurn(ChatTurnService.Turn turn) {
+        try {
+            turns.interrupt(turn);
+        } catch (RuntimeException e) {
+            log.warn("Could not interrupt chat request {}", turn.requestId(), e);
+        }
     }
 
     private String extractToken(String data) {
@@ -624,7 +632,6 @@ public class ChatService {
         }
     }
 
-    /** Truncate to {@code maxChars} without ever returning more than asked. */
     private void sendError(SseEmitter emitter, Map<String, String> payload) {
         try {
             emitter.send(SseEmitter.event().name("error").data(payload));

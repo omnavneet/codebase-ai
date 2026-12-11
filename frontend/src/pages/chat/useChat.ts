@@ -465,8 +465,6 @@ export function useChat(projectId: string | undefined) {
 
       if (committed && current()) {
         pendingRequestRef.current = null
-        // Reconcile persisted IDs and Deep metadata even if the terminal
-        // result was replayed after the original connection was interrupted.
         try {
           const response = await apiClient.get<Message[]>(
             "/projects/" + projectId + "/conversations/" + conversationId + "/messages",
