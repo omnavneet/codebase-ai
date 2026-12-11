@@ -115,12 +115,9 @@
   line-height: 1.6;
 }
 
-.app-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .app-hero .ui-btn { min-height: 44px; }
 .app-hero .ui-btn-primary { background: var(--hero-action); color: var(--hero-surface); font-weight: 700; }
 .app-hero .ui-btn-primary:hover:not(:disabled) { background: var(--hero-ink); }
-.hero-secondary { color: var(--hero-ink); border-color: var(--hero-border); }
-.hero-secondary:hover { background: var(--hero-glass); }
 .app-hero :focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 3px; }
 
 .source-example {

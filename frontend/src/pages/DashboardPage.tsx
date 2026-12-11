@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
-import SourceExample from '../components/SourceExample';
 import { useToast } from '../context/ToastContext';
 import apiClient from '../services/apiClient';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -42,7 +41,7 @@ const needsAttention = (project: Project) =>
   );
 
 const projectFilters = {
-  all: { label: 'All projects', matches: () => true },
+  all: { label: 'All statuses', matches: () => true },
   ready: { label: 'Ready to explore', matches: (project: Project) => project.status === 'ready' },
   indexing: { label: 'Indexing now', matches: isIndexingProject },
   attention: { label: 'Needs attention', matches: needsAttention },
@@ -236,85 +235,66 @@ const DashboardPage: React.FC = () => {
   const normalizedQuery = query.trim().toLowerCase();
   const visibleProjects = projects.filter(project =>
     projectFilters[filter].matches(project) && project.name.toLowerCase().includes(normalizedQuery));
-  const readyCount = projects.filter(projectFilters.ready.matches).length;
-  const indexingCount = projects.filter(isIndexingProject).length;
 
   return (
     <div className="dashboard-page">
       <AppHeader />
 
       <main className="app-content dashboard-main" id="main-content" tabIndex={-1}>
-        <section className="app-hero dashboard-hero" aria-labelledby="dashboard-title">
-          <div className="app-hero-copy view-enter">
-            <h1 id="dashboard-title" className="app-title">Get to know<br className="dashboard-title-break" /> your codebase.</h1>
-            <p>Import a repository, ask how it works, and follow each answer back to the source.</p>
-            <div className="app-hero-actions">
-              <button className="ui-btn ui-btn-primary" onClick={() => setShowModal(true)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                New project
-              </button>
-              <Link className="ui-btn hero-secondary" to="/guide">View guide <span aria-hidden="true">↗</span></Link>
-            </div>
-          </div>
-          <SourceExample />
-        </section>
+        <div className="dashboard-title-row">
+          <h1 className="dashboard-title">Projects</h1>
+          <button type="button" className="ui-btn ui-btn-primary" onClick={() => setShowModal(true)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New project
+          </button>
+        </div>
 
         {!loading && !loadError && projects.length > 0 && (
-          <dl className="project-metrics" aria-label="Project totals">
-            <div><dt>Total projects</dt><dd>{projects.length}</dd></div>
-            <div><dt>Ready to explore</dt><dd>{readyCount}</dd></div>
-            <div><dt>Indexing now</dt><dd>{indexingCount}</dd></div>
-          </dl>
-        )}
-
-        <section className="dashboard-library" aria-labelledby="projects-title">
-          <div className="dashboard-title-row">
-            <div>
-              <h2 id="projects-title" className="dashboard-title">Your projects</h2>
-              <p className="dashboard-subtitle" aria-live="polite">
-                {projects.length > 0 ? `Showing ${visibleProjects.length} of ${projects.length} projects` : 'Open a project to explore its indexed source.'}
-              </p>
+          <div className="project-toolbar">
+            <div className="project-filters">
+              <label className="project-search">
+                <span className="sr-only">Search projects</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" />
+                </svg>
+                <input className="ui-input" type="search" placeholder="Search projects" value={query}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setSearchParams(params => {
+                      if (value) params.set('q', value);
+                      else params.delete('q');
+                      return params;
+                    }, { replace: true });
+                  }}
+                />
+              </label>
+              <label>
+                <span className="sr-only">Project status</span>
+                <select className="ui-input ui-select" value={filter}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setSearchParams(params => {
+                      if (value === 'all') params.delete('status');
+                      else params.set('status', value);
+                      return params;
+                    }, { replace: true });
+                  }}
+                >
+                  {Object.entries(projectFilters).map(([value, item]) => (
+                    <option key={value} value={value}>{item.label}</option>
+                  ))}
+                </select>
+              </label>
             </div>
-            {!loading && !loadError && projects.length > 0 && (
-              <div className="project-filters">
-                <label className="project-search">
-                  <span className="sr-only">Search projects</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" />
-                  </svg>
-                  <input className="ui-input" type="search" placeholder="Search projects" value={query}
-                    onChange={event => {
-                      const value = event.target.value;
-                      setSearchParams(params => {
-                        if (value) params.set('q', value);
-                        else params.delete('q');
-                        return params;
-                      }, { replace: true });
-                    }}
-                  />
-                </label>
-                <label>
-                  <span className="sr-only">Project status</span>
-                  <select className="ui-input ui-select" value={filter}
-                    onChange={event => {
-                      const value = event.target.value;
-                      setSearchParams(params => {
-                        if (value === 'all') params.delete('status');
-                        else params.set('status', value);
-                        return params;
-                      }, { replace: true });
-                    }}
-                  >
-                    {Object.entries(projectFilters).map(([value, item]) => (
-                      <option key={value} value={value}>{item.label}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
+            <p className="project-results-count" role="status">
+              {filter === 'all' && !normalizedQuery
+                ? `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`
+                : `Showing ${visibleProjects.length} of ${projects.length} projects`}
+            </p>
           </div>
+        )}
 
         {loading ? (
           <StateView variant="loading" message="Loading projects…" />
@@ -327,11 +307,7 @@ const DashboardPage: React.FC = () => {
         ) : projects.length === 0 ? (
           <StateView
             variant="empty"
-            message="Create your first project from a ZIP or a public GitHub repository."
-            action={{
-              label: 'Create Project',
-              onClick: () => setShowModal(true),
-            }}
+            message="No projects yet. Import a ZIP or a public GitHub repository to get started."
           />
         ) : visibleProjects.length === 0 ? (
           <StateView variant="empty" message="No projects match these filters."
@@ -339,7 +315,7 @@ const DashboardPage: React.FC = () => {
           />
         ) : (
           <div className="project-list">
-            {visibleProjects.map((project, index) => {
+            {visibleProjects.map(project => {
               const isIndexing = isIndexingProject(project);
               const percent = project.indexingProgressPercent ?? 0;
               // A zero percent means "no heartbeat yet" — shimmer instead of a
@@ -357,7 +333,6 @@ const DashboardPage: React.FC = () => {
               <div
                 key={project.id}
                 className="project-row"
-                style={{ '--row-index': Math.min(index, 4) } as React.CSSProperties}
                 onClick={() => openProject(project)}
               >
                 {isIndexing && (
@@ -511,7 +486,6 @@ const DashboardPage: React.FC = () => {
             })}
           </div>
         )}
-        </section>
       </main>
 
       {showModal && (
