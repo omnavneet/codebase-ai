@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import SourceExample from './SourceExample';
 import '../pages/Auth.css';
 
@@ -7,12 +8,12 @@ export default function AuthShell({ children, recovery = false }: { children: Re
     <div className={recovery ? 'auth-page auth-recovery' : 'auth-page'}>
       <main className="auth-panel" id="main-content" tabIndex={-1}>
         <div className="auth-card view-enter">
-          <div className="auth-branding" translate="no">
+          <Link to="/" className="auth-branding" translate="no">
             <svg className="auth-logo-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18" />
             </svg>
             <span className="auth-logo-text">Codebase AI</span>
-          </div>
+          </Link>
           {children}
         </div>
       </main>

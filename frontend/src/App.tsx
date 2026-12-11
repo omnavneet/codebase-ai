@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import ChatPage from './pages/ChatPage';
 import SettingsPage from './pages/SettingsPage';
 import GuidePage from './pages/GuidePage';
+import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
 import TopProgressBar from './components/TopProgressBar';
 
@@ -41,6 +42,14 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
 };
+
+function HomeRoute() {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) return <SessionSkeleton />;
+
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <LandingPage />;
+}
 
 function App() {
   return (
@@ -86,7 +95,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<HomeRoute />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
