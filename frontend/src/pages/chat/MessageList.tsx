@@ -281,7 +281,7 @@ const MessageList: React.FC<MessageListProps> = ({
                   <div className="investigation-meta">
                     <span className="citations-header">Investigation trace</span>
                     <span className="panel-meta">
-                      {message.investigation.iterations} tool calls ·{' '}
+                      {message.investigation.toolCalls} tool calls ·{' '}
                       {message.investigation.filesRead.length} files ·{' '}
                       {message.investigation.searchesPerformed.length} searches
                     </span>

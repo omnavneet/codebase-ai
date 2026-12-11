@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.m2/repository,sharing=locked \
 
 FROM eclipse-temurin:17-jre-alpine
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S -g 101 appgroup && adduser -S -u 100 -G appgroup appuser
 WORKDIR /app
 RUN mkdir -p /app/uploads && chown appuser:appgroup /app /app/uploads
 

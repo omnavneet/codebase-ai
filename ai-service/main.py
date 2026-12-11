@@ -337,6 +337,7 @@ def _run_agent_stream(fn, request: Request, request_id: Optional[str] = None,
                 payload = result_box.get("value", {})
                 yield _sse("done", payload)
         finally:
+            cancel_event.set()
             monitor.cancel()
             # Swallow the cancellation (or any monitor error) so it never
             # surfaces as an unhandled task exception / RuntimeWarning.

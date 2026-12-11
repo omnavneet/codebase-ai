@@ -53,7 +53,7 @@ class FakeCompletions:
     def create(self, **kwargs):
         self.requests.append(kwargs)
         message = self._responses.pop(0)
-        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message)])
+        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message, finish_reason="stop")])
 
 
 def make_agent(mcp=None, responses=()):
@@ -369,7 +369,7 @@ def test_concurrent_investigations_keep_independent_context_retries():
                 raise ContextTooLong()
             assert 0 < kwargs["timeout"] <= 60
             message = types.SimpleNamespace(content="complete", tool_calls=None)
-            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message)])
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message, finish_reason="stop")])
 
     agent = make_agent()
     original_budget = agent.context_budget_chars

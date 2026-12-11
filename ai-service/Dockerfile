@@ -21,13 +21,14 @@ ENV PYTHONUNBUFFERED=1 \
     UPLOAD_DIR=/app/uploads
 
 WORKDIR /app
-RUN useradd --create-home --shell /usr/sbin/nologin appuser \
+RUN groupadd --gid 101 appgroup \
+    && useradd --uid 100 --gid appgroup --system --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/uploads \
-    && chown appuser:appuser /app /app/uploads
+    && chown appuser:appgroup /app /app/uploads
 
 COPY --from=build /install /usr/local
-COPY --from=build --chown=appuser:appuser /opt/huggingface /opt/huggingface
-COPY --chown=appuser:appuser *.py ./
+COPY --from=build --chown=appuser:appgroup /opt/huggingface /opt/huggingface
+COPY --chown=appuser:appgroup *.py ./
 
 USER appuser
 EXPOSE 8000

@@ -11,7 +11,7 @@ const SEND_IDLE_MS = 45000
 const parseInvestigation = (data: AgentStreamResult): Investigation => ({
   answer: data.answer,
   trace: data.trace ?? [],
-  iterations: data.iterations ?? 0,
+  toolCalls: data.tool_calls ?? data.iterations ?? 0,
   filesRead: data.files_read ?? [],
   searchesPerformed: data.searches_performed ?? [],
   truncated: data.truncated,

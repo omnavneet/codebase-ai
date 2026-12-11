@@ -16,7 +16,7 @@ export interface Citation {
 export interface Investigation {
   answer: string
   trace: string[]
-  iterations: number
+  toolCalls: number
   filesRead: string[]
   searchesPerformed: string[]
   truncated?: boolean

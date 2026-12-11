@@ -49,6 +49,10 @@ _ABSTENTION_CONCLUSION = re.compile(
     r"\s*[*` ]*(?:answer\s*:[*` ]*)?NOT IN REPOSITORY[.!*`\s]*", re.I)
 
 
+class IncompleteInvestigationError(RuntimeError):
+    pass
+
+
 class CodebaseAgent:
     """Single-loop LLM agent with native (Groq) tool calling.
 
@@ -264,7 +268,7 @@ class CodebaseAgent:
                     if content is None:
                         content = "NOT IN REPOSITORY"
                 answer = format_answer(content or fallback)
-            except AgentRateLimitError:
+            except (AgentRateLimitError, IncompleteInvestigationError):
                 raise
             except Exception as exc:
                 logger.warning("Final investigation completion failed request_id=%s error=%s",
@@ -622,7 +626,10 @@ class CodebaseAgent:
                 if remaining is not None:
                     kwargs["timeout"] = remaining
                 client = self.client.with_options(max_retries=0) if hasattr(self.client, "with_options") else self.client
-                return client.chat.completions.create(**kwargs)
+                response = client.chat.completions.create(**kwargs)
+                if response.choices[0].finish_reason == "length":
+                    raise IncompleteInvestigationError("The model reached its output limit")
+                return response
             except Exception as exc:
                 if is_rate_limit_error(exc):
                     wait = retry_after_seconds(exc)
