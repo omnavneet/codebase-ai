@@ -57,17 +57,25 @@ public class ChatTurnService {
         String text = question == null ? "" : question.trim();
         if (text.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question cannot be empty");
         regenerate = regenerate || replyToId != null;
-        Conversation conversation;
+        if (conversationId == null && requestedId != null) {
+            List<UUID> priorConversations = jdbc.queryForList("""
+                    SELECT r.conversation_id FROM chat_runs r
+                    JOIN conversations c ON c.id = r.conversation_id
+                    WHERE r.request_id = ? AND c.project_id = ?
+                    """, UUID.class, requestedId, projectId);
+            if (!priorConversations.isEmpty()) {
+                conversationId = priorConversations.get(0);
+            }
+        }
         if (conversationId == null) {
-            conversation = conversations.findByProjectIdOrderByUpdatedAtDesc(projectId).stream().findFirst()
+            conversationId = conversations.findByProjectIdOrderByUpdatedAtDesc(projectId).stream().findFirst()
                     .orElseGet(() -> {
                         Conversation created = new Conversation();
                         created.setProjectId(projectId);
                         return conversations.saveAndFlush(created);
-                    });
-            conversationId = conversation.getId();
+                    }).getId();
         }
-        conversation = conversations.lockByIdAndProjectId(conversationId, projectId)
+        Conversation conversation = conversations.lockByIdAndProjectId(conversationId, projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
         UUID requestId = requestedId == null ? UUID.randomUUID() : requestedId;
         jdbc.update("UPDATE chat_runs SET status = 'interrupted' WHERE conversation_id = ? AND status = 'running' AND started_at <= ?",

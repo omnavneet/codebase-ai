@@ -69,6 +69,28 @@ class ChatTurnServiceTest {
     }
 
     @Test
+    void retryWithoutConversationIdReplaysFromTheOriginalConversation() {
+        UUID requestId = UUID.randomUUID();
+        Conversation newer = new Conversation();
+        newer.setId(UUID.randomUUID());
+        lenient().when(conversations.findByProjectIdOrderByUpdatedAtDesc(projectId)).thenReturn(List.of(newer, conversation));
+        lenient().when(conversations.lockByIdAndProjectId(newer.getId(), projectId)).thenReturn(Optional.of(newer));
+        lenient().when(jdbc.queryForList(anyString(), eq(UUID.class), eq(requestId), eq(projectId)))
+                .thenReturn(List.of(conversationId));
+        when(jdbc.queryForList(anyString(), eq(requestId))).thenReturn(List.of(Map.of(
+                "conversation_id", conversationId, "user_message_id", UUID.randomUUID(), "question", "Explain",
+                "mode", "chat", "regenerate", false, "status", "complete", "attempt_id", UUID.randomUUID(),
+                "result_data", "saved", "assistant_message_id", UUID.randomUUID())));
+
+        var turn = service.accept(projectId, userId, null, requestId, null, "chat", "Explain", false);
+
+        assertThat(turn.conversationId()).isEqualTo(conversationId);
+        assertThat(turn.resultData()).isEqualTo("saved");
+        verify(conversations, never()).findByProjectIdOrderByUpdatedAtDesc(projectId);
+        verify(messages, never()).saveAndFlush(any());
+    }
+
+    @Test
     void requestIdCannotBeReusedForDifferentQuestion() {
         UUID requestId = UUID.randomUUID();
         when(jdbc.queryForList(anyString(), eq(requestId))).thenReturn(List.of(Map.of(

@@ -3,6 +3,7 @@ package com.codebaseai.backend.service;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -23,6 +25,40 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import reactor.core.publisher.Flux;
 
 class AgentStreamServiceTest {
+    @Test
+    void sendsTerminalErrorEvenWhenInterruptingTheTurnFails() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID requestId = UUID.randomUUID();
+        UUID conversationId = UUID.randomUUID();
+        String endpoint = "/agent/investigate/stream";
+        String question = "What happened?";
+        String error = "{\"message\":\"Model unavailable\"}";
+        Project project = new Project();
+        project.setUserId(userId);
+        project.setStatus("ready");
+        var projects = mock(ProjectRepository.class);
+        var ai = mock(AiServiceClient.class);
+        var turns = mock(ChatTurnService.class);
+        var emitter = mock(SseEmitter.class);
+        var turn = new ChatTurnService.Turn(requestId, UUID.randomUUID(), conversationId, UUID.randomUUID(),
+                false, null, null, null);
+        when(projects.findById(projectId)).thenReturn(Optional.of(project));
+        when(turns.accept(projectId, userId, conversationId, requestId, null, "deep", question, false))
+                .thenReturn(turn);
+        doThrow(new DataAccessResourceFailureException("Database unavailable")).when(turns).interrupt(turn);
+        when(ai.streamAgent(eq(endpoint), any())).thenReturn(Flux.just(ServerSentEvent.builder(error).event("error").build()));
+        var streams = new AgentStreamService(ai, projects, turns, new ObjectMapper());
+
+        streams.stream(projectId, userId, endpoint, new HashMap<>(), emitter, question,
+                conversationId, requestId, null, false);
+
+        verify(emitter, timeout(5000)).complete();
+        verify(emitter).send(argThat((SseEmitter.SseEventBuilder event) ->
+                event.build().stream().anyMatch(part -> error.equals(part.getData()))));
+        verify(turns).interrupt(turn);
+    }
+
     @Test
     void savesPinnedCitationsAndReplaysWithoutCallingAiAgain() throws Exception {
         UUID projectId = UUID.randomUUID();

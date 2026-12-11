@@ -47,9 +47,8 @@ public class AgentStreamService {
         AtomicBoolean terminal = new AtomicBoolean();
         AtomicReference<Disposable> subscription = new AtomicReference<>();
         Runnable interrupt = () -> {
-            if (terminal.compareAndSet(false, true) && turn != null) {
-                try { turns.interrupt(turn); }
-                catch (RuntimeException e) { log.warn("Unable to interrupt investigation {}", turn.requestId(), e); }
+            if (terminal.compareAndSet(false, true)) {
+                interruptTurn(turn);
             }
             Disposable disposable = subscription.get();
             if (disposable != null) disposable.dispose();
@@ -70,7 +69,7 @@ public class AgentStreamService {
                     String data = event.data() == null ? "" : event.data();
                     if ("error".equals(type)) {
                         if (terminal.compareAndSet(false, true)) {
-                            if (turn != null) turns.interrupt(turn);
+                            interruptTurn(turn);
                             send(emitter, "error", data);
                             emitter.complete();
                         }
@@ -89,7 +88,7 @@ public class AgentStreamService {
                             send(emitter, "done", data);
                         } catch (Exception e) {
                             log.error("Could not save investigation", e);
-                            if (turn != null) turns.interrupt(turn);
+                            interruptTurn(turn);
                             send(emitter, "error", Map.of("message", "The investigation could not be saved.", "code", "persistence_error"));
                         }
                         emitter.complete();
@@ -98,13 +97,13 @@ public class AgentStreamService {
                     }
                 }, error -> {
                     if (terminal.compareAndSet(false, true)) {
-                        if (turn != null) turns.interrupt(turn);
+                        interruptTurn(turn);
                         send(emitter, "error", AiStreamErrors.describe(error));
                         emitter.complete();
                     }
                 }, () -> {
                     if (terminal.compareAndSet(false, true)) {
-                        if (turn != null) turns.interrupt(turn);
+                        interruptTurn(turn);
                         send(emitter, "error", Map.of("message", "The investigation ended before completing.", "code", "interrupted"));
                         emitter.complete();
                     }
@@ -115,6 +114,15 @@ public class AgentStreamService {
 
     public void stream(UUID projectId, UUID userId, String aiPath, Map<String, Object> request, SseEmitter emitter) {
         stream(projectId, userId, aiPath, request, emitter, null, null, null, null, false);
+    }
+
+    private void interruptTurn(ChatTurnService.Turn turn) {
+        if (turn == null) return;
+        try {
+            turns.interrupt(turn);
+        } catch (RuntimeException e) {
+            log.warn("Unable to interrupt investigation {}", turn.requestId(), e);
+        }
     }
 
     private boolean send(SseEmitter emitter, String type, Object data) {
