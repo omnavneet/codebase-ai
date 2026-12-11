@@ -4,14 +4,26 @@
 
 /* ---------- M3 Color Tokens ---------- */
 :root {
+  --app-width: 1240px;
+  --app-gutter: clamp(16px, 4vw, 48px);
+  --hero-surface: #151833;
+  --hero-glow: #343775;
+  --hero-ink: #f8f8ff;
+  --hero-muted: #c6c9e7;
+  --hero-action: #c6c9ff;
+  --hero-border: #7276a3;
+  --hero-grid: rgb(202 204 255 / 8%);
+  --hero-glass: rgb(190 193 255 / 12%);
+  --hero-shadow: #0a0b22;
+
   /* Primary */
-  --m3-primary: #1a73e8;
-  --m3-primary-hover: #1666cf;
-  --m3-primary-active: #1257b0;
+  --m3-primary: #4b46d4;
+  --m3-primary-hover: #3c36b8;
+  --m3-primary-active: #312e99;
   --m3-on-primary: #ffffff;
-  --m3-primary-container: #d3e3fd;
-  --m3-primary-soft: #eaf1fd;
-  --m3-on-primary-container: #041e49;
+  --m3-primary-container: #dedfff;
+  --m3-primary-soft: #eeedff;
+  --m3-on-primary-container: #251d70;
 
   /* Secondary */
   --m3-secondary: #5f6368;
@@ -21,21 +33,21 @@
 
   /* Surface — calm neutral ramp; surfaces stay quiet, hierarchy comes from type */
   --m3-surface: #ffffff;
-  --m3-surface-dim: #f7f8f9;
-  --m3-surface-variant: #f1f2f4;
+  --m3-surface-dim: #f5f6fb;
+  --m3-surface-variant: #eff0f8;
   --m3-surface-container-lowest: #ffffff;
-  --m3-surface-container-low: #fafbfb;
-  --m3-surface-container: #f4f5f6;
-  --m3-surface-container-high: #eef0f1;
-  --m3-surface-container-highest: #e6e8ea;
-  --m3-on-surface: #14161a;
-  --m3-on-surface-variant: #5c6169;
+  --m3-surface-container-low: #fafaff;
+  --m3-surface-container: #f0f1f7;
+  --m3-surface-container-high: #e8eaf5;
+  --m3-surface-container-highest: #e3e5f0;
+  --m3-on-surface: #171b33;
+  --m3-on-surface-variant: #515974;
   /* Tertiary text/meta — only ever used for non-essential metadata. */
-  --m3-on-surface-subtle: #83888f;
+  --m3-on-surface-subtle: #626985;
 
   /* Outline — `outline` is for icons, `outline-variant` is the hairline border */
-  --m3-outline: #7c8189;
-  --m3-outline-variant: #e5e8ea;
+  --m3-outline: #626985;
+  --m3-outline-variant: #dfe2ef;
   /* Hairline border that works on any surface (used by newer components) */
   --m3-border: rgba(20, 22, 26, 0.09);
   --m3-border-strong: rgba(20, 22, 26, 0.16);
@@ -48,7 +60,7 @@
   --m3-on-error-container: #410e0b;
 
   /* Success */
-  --m3-success: #1e8e3e;
+  --m3-success: #16683f;
   --m3-success-container: #ceead6;
   --m3-on-success-container: #0b4a20;
 
@@ -71,7 +83,7 @@
   --shadow-sm: var(--m3-elevation-2);
   --shadow-md: var(--m3-elevation-3);
   --shadow-lg: var(--m3-elevation-4);
-  --ring-focus: 0 0 0 3px rgba(26, 115, 232, 0.28);
+  --ring-focus: 0 0 0 3px #7771e6;
   --ring-error: 0 0 0 3px rgba(179, 38, 30, 0.18);
 
   /* --------- Shape Scale --------- */
@@ -133,7 +145,7 @@
 
   /* --------- Layout --------- */
   --sidebar-width: 280px;
-  --header-height: 56px;
+  --header-height: 64px;
   --content-max: 1200px;
   /* Comfortable reading measure for chat answers */
   --measure: 68ch;
@@ -175,7 +187,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background-color: var(--m3-surface-dim);
   color: var(--m3-on-surface);
   line-height: 1.5;

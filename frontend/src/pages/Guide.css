@@ -1,0 +1,48 @@
+.guide-hero { min-height: 272px; }
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 4fr);
+  align-items: start;
+  gap: clamp(20px, 5vw, 64px);
+  margin-top: clamp(24px, 5vw, 64px);
+}
+.guide-index {
+  display: grid;
+  gap: 5px;
+  position: sticky;
+  top: calc(var(--header-height) + 20px);
+  border-inline-start: 2px solid var(--m3-outline-variant);
+  padding-inline-start: 10px;
+}
+.guide-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--m3-shape-sm);
+  color: var(--m3-on-surface-variant);
+}
+.guide-index a:hover { background: var(--m3-primary-soft); color: var(--m3-primary-active); }
+.guide-sections { display: grid; gap: 40px; }
+.guide-sections section { scroll-margin-top: calc(var(--header-height) + 16px); }
+.guide-sections h2 { margin-bottom: 16px; font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
+.guide-sections h3 { font-size: var(--text-md); }
+.guide-sections p { margin-top: 4px; max-width: 66ch; color: var(--m3-on-surface-variant); line-height: 1.65; }
+.guide-steps { display: grid; gap: 12px; padding-inline-start: 32px; }
+.guide-steps li { padding: 0 0 16px 8px; border-bottom: 1px solid var(--m3-outline-variant); }
+.guide-steps li::marker { color: var(--m3-primary); font: 700 1rem var(--font-mono); }
+.guide-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.guide-tools article { padding: 16px; }
+.guide-tools .workspace-mode-icon { margin-bottom: 12px; }
+.guide-detail { border-bottom: 1px solid var(--m3-outline-variant); }
+.guide-detail summary { cursor: pointer; padding: 12px 4px; min-height: 44px; font-weight: 600; }
+.guide-detail[open] p { padding: 0 4px 14px; animation: viewEnter var(--m3-duration-medium) var(--m3-ease-out) both; }
+.guide-shortcuts > div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; min-height: 48px; padding: 10px 16px; }
+.guide-shortcuts > div + div { border-top: 1px solid var(--m3-outline-variant); }
+.guide-shortcuts .ui-kbd { font-family: var(--font-mono); min-height: 24px; }
+
+@media (max-width: 720px) {
+  .guide-layout, .guide-tools { grid-template-columns: minmax(0, 1fr); }
+  .guide-index { position: static; }
+  .guide-hero { min-height: 228px; }
+}

@@ -6,6 +6,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import DashboardPage from './pages/DashboardPage';
 import ChatPage from './pages/ChatPage';
 import SettingsPage from './pages/SettingsPage';
+import GuidePage from './pages/GuidePage';
 import NotFoundPage from './pages/NotFoundPage';
 import TopProgressBar from './components/TopProgressBar';
 
@@ -60,6 +61,10 @@ function App() {
                   <DashboardPage />
                 </ProtectedRoute>
               }
+            />
+            <Route
+              path="/guide"
+              element={<ProtectedRoute><GuidePage /></ProtectedRoute>}
             />
             <Route
               path="/settings"

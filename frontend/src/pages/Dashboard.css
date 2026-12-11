@@ -1,38 +1,48 @@
-.dashboard-page {
-  min-height: 100vh;
-  background: var(--m3-surface-dim);
+.dashboard-hero {
+  grid-template-columns: 1.15fr minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 60px);
+  min-height: 345px;
 }
 
-/* App header — same shell as the project workspace (56px) */
-.dashboard-header {
-  height: var(--header-height);
+.project-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0 0;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
   background: var(--m3-surface);
-  border-bottom: 1px solid var(--m3-outline-variant);
-  padding: 0 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
+  box-shadow: var(--shadow-xs);
 }
 
-.dashboard-logo {
+.project-metrics div {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--m3-on-surface);
-  letter-spacing: -0.01em;
+  flex-direction: column-reverse;
+  gap: 3px;
+  padding: clamp(12px, 2.3vw, 24px);
 }
 
-/* Page padding matches the workspace modes (.workspace-mode) so the
-   dashboard and the workspace read as one app. */
-.dashboard-main {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-6) var(--space-12);
+.project-metrics div + div { border-inline-start: 1px solid var(--m3-outline-variant); }
+.project-metrics dt { color: var(--m3-on-surface-variant); font-size: var(--text-sm); }
+.project-metrics dd { font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.dashboard-library { margin-top: clamp(24px, 4vw, 48px); }
+.dashboard-library .state-view {
+  min-height: 164px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
+  background: var(--m3-surface);
+}
+
+.project-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-filters .ui-input { min-height: 44px; }
+.project-search { display: flex; align-items: center; position: relative; flex: 1 1 12rem; }
+.project-search svg { position: absolute; inset-inline-start: 12px; pointer-events: none; color: var(--m3-on-surface-subtle); }
+.project-search input { padding-inline-start: 36px; }
+
+@media (max-width: 760px) {
+  .dashboard-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .dashboard-title-break { display: none; }
+  .dashboard-hero .source-example { display: none; }
 }
 
 .dashboard-title-row {
@@ -44,7 +54,7 @@
 }
 
 .dashboard-title {
-  font-size: var(--text-xl);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: var(--font-semibold);
   color: var(--m3-on-surface);
   letter-spacing: var(--tracking-display);
@@ -67,7 +77,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   background: var(--m3-surface);
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-shape-md);
@@ -87,10 +97,13 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 0;
-  background: rgba(25, 103, 210, 0.09);
+  width: 100%;
+  background: var(--m3-primary-soft);
+  opacity: 0.65;
   pointer-events: none;
-  transition: width 0.9s var(--m3-ease-out);
+  transform: scaleX(var(--indexing-progress, 0));
+  transform-origin: left;
+  transition: transform 480ms var(--m3-ease-out);
   z-index: 0;
 }
 
@@ -98,7 +111,7 @@
    band drifting across the card instead of any solid bar. */
 .project-row-fill-indeterminate {
   width: 38%;
-  background: linear-gradient(90deg, transparent, rgba(25, 103, 210, 0.13), transparent);
+  background: linear-gradient(90deg, transparent, var(--m3-primary-container), transparent);
   animation: project-row-drift 1.8s ease-in-out infinite;
 }
 
@@ -117,9 +130,7 @@
 .project-row-error {
   color: var(--m3-error);
   max-width: 320px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .project-row-error-neutral {
@@ -133,8 +144,13 @@
 
 .project-row-icon {
   display: flex;
+  justify-content: center;
   align-items: center;
-  color: var(--m3-on-surface-variant);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--m3-shape-md);
+  background: var(--m3-primary-soft);
+  color: var(--m3-primary);
   flex-shrink: 0;
 }
 
@@ -152,12 +168,10 @@
   text-align: left;
   font-family: inherit;
   font-size: var(--text-base);
-  font-weight: var(--font-medium);
+  font-weight: 700;
   letter-spacing: var(--tracking-tight);
   color: var(--m3-on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: color var(--m3-duration-short) var(--m3-ease-out);
 }
@@ -192,28 +206,21 @@
   cursor: pointer;
 }
 
-/* Hover-revealed destructive action (progressive disclosure) */
+/* Project row actions stay visible on keyboard and touch devices. */
 .project-row-menu {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--m3-shape-sm);
   color: var(--m3-on-surface-variant);
   background: transparent;
   border: none;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--m3-duration-short) var(--m3-ease-out),
-              background-color var(--m3-duration-short) var(--m3-ease-out),
+  transition: background-color var(--m3-duration-short) var(--m3-ease-out),
               color var(--m3-duration-short) var(--m3-ease-out);
   flex-shrink: 0;
-}
-
-.project-row:hover .project-row-menu,
-.project-row-menu:focus-visible {
-  opacity: 1;
 }
 
 .project-row-menu:hover {
@@ -242,7 +249,7 @@
   flex-shrink: 0;
 }
 
-/* Status pill — only rendered for non-ready states */
+/* Status pills pair each color with a readable label. */
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -263,7 +270,12 @@
 
 .status-processing {
   background: var(--m3-primary-container);
-  color: var(--m3-primary);
+  color: var(--m3-primary-active);
+}
+
+.status-ready {
+  background: var(--m3-success-container);
+  color: var(--m3-on-success-container);
 }
 
 .status-pending {
@@ -286,10 +298,6 @@
 }
 
 @media (max-width: 640px) {
-  .dashboard-main {
-    padding: var(--space-6) var(--space-4);
-  }
-
   .dashboard-title-row {
     flex-direction: column;
     align-items: flex-start;

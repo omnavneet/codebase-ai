@@ -74,10 +74,15 @@ const ChatEmptyState: React.FC<ChatEmptyStateProps> = ({
   return (
     <div className="empty-chat-container">
       <div className="empty-chat-hero">
-        {/* One short line: what the chat does and when to go deeper. */}
+        <span className="chat-hero-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8m-8 4h5" />
+          </svg>
+        </span>
+        <h1>Ask your codebase</h1>
         <p className="empty-hero-subtitle">
-          Ask about {projectName || "this codebase"}. Turn on Deep investigate
-          for questions that span many files.
+          Explore {projectName || "this project"} with answers that cite the source.
+          Use Deep investigate for questions that span several files.
         </p>
       </div>
 

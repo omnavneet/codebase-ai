@@ -74,9 +74,16 @@ const VerifyEmailPage: React.FC = () => {
   const title = state === 'verifying' ? 'Verifying your email…'
     : state === 'success' ? 'Email verified' : 'Verification failed';
   return (
-    <AuthShell>
+    <AuthShell recovery>
       <div className="auth-content">
         <header className={`auth-heading auth-verification auth-verification-${state}`} aria-live="polite" aria-atomic="true">
+          <span className="auth-state-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {state === 'success'
+                ? <path d="m5 12 4 4L19 6" />
+                : <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>}
+            </svg>
+          </span>
           <h1>
             {state === 'verifying' && <span className="spinner spinner-sm" aria-hidden="true" />}
             {title}

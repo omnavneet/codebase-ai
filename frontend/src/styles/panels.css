@@ -643,3 +643,20 @@
 
 
 
+
+.search-tool .panel-toolbar, .analyze-body .panel-toolbar {
+  padding: clamp(12px, 2.5vw, 20px);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
+  background: var(--m3-surface);
+}
+
+.search-tool .panel-toolbar .ui-btn,
+.search-tool .panel-toolbar .ui-input { min-height: 44px; }
+
+.search-tool .panel-empty {
+  padding: clamp(20px, 5vw, 48px) var(--space-4);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
+  background: var(--m3-surface);
+}

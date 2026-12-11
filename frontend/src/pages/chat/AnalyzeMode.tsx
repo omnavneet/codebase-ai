@@ -1,4 +1,5 @@
-import React, { useId, useState } from "react"
+import React, { useId } from "react"
+import { useSearchParams } from "react-router-dom"
 import ExplainPanel from "../../components/ExplainPanel"
 import DebugPanel from "../../components/DebugPanel"
 import type { CitationClickHandler } from "../../components/citationUtils"
@@ -16,7 +17,16 @@ interface AnalyzeModeProps {
  * Debug stays description-first; Explain is file-first.
  */
 const AnalyzeMode: React.FC<AnalyzeModeProps> = ({ projectId, onCitationClick }) => {
-  const [subMode, setSubMode] = useState<AnalyzeSubMode>("explain")
+  const [params, setParams] = useSearchParams()
+  const subMode: AnalyzeSubMode = params.get("tool") === "debug" ? "debug" : "explain"
+  const setSubMode = (mode: AnalyzeSubMode) => {
+    if (mode === subMode) return
+    setParams(current => {
+      if (mode === "explain") current.delete("tool")
+      else current.set("tool", mode)
+      return current
+    })
+  }
   const subModes = Object.keys(ANALYZE_SUB_MODES) as AnalyzeSubMode[]
   const tabsId = useId()
 
@@ -53,7 +63,8 @@ const AnalyzeMode: React.FC<AnalyzeModeProps> = ({ projectId, onCitationClick })
             onClick={() => setSubMode(mode)}
             title={ANALYZE_SUB_MODES[mode].description}
           >
-            {ANALYZE_SUB_MODES[mode].title}
+            <strong>{ANALYZE_SUB_MODES[mode].title}</strong>
+            <span>{ANALYZE_SUB_MODES[mode].description}</span>
           </button>
         ))}
       </div>

@@ -1,20 +1,31 @@
 .auth-page {
-  min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--m3-surface-dim);
-  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  background: var(--m3-surface);
 }
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 5vw, 64px);
+}
+
+.auth-preview {
+  margin: 16px;
+  padding: clamp(24px, 4vw, 64px);
+}
+
+.auth-preview-inner { width: 100%; max-width: 480px; margin-inline: auto; }
+.auth-preview .app-title { font-size: clamp(2.4rem, 4.4vw, 4.25rem); }
+.auth-preview .source-example { margin-top: clamp(24px, 4vw, 48px); }
 
 .auth-branding {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  margin-bottom: var(--space-6);
+  margin-bottom: clamp(24px, 5vw, 48px);
   color: var(--m3-primary);
 }
 
@@ -26,8 +37,8 @@
   padding: 7px;
   box-sizing: border-box;
   border-radius: var(--m3-shape-sm);
-  background: var(--m3-primary-soft);
-  color: var(--m3-primary);
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
 }
 
 .auth-logo-text {
@@ -40,11 +51,6 @@
 .auth-card {
   width: 100%;
   max-width: 420px;
-  background: var(--m3-surface);
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-lg);
-  box-shadow: var(--shadow-xs);
-  padding: var(--space-8);
 }
 
 .auth-content,
@@ -65,7 +71,7 @@
 }
 
 .auth-heading h1 {
-  font-size: var(--text-2xl);
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
   line-height: 1.2;
   font-weight: var(--font-semibold);
   letter-spacing: var(--tracking-display);
@@ -225,21 +231,40 @@
   border-radius: var(--m3-shape-xs);
 }
 
-/* ---------- Small screens ----------
-   The card keeps its padding rhythm rather than shrinking the tap targets. */
-@media (max-width: 480px) {
-  .auth-page {
-    padding: var(--space-4);
-    justify-content: flex-start;
-    padding-top: var(--space-8);
-  }
+.auth-card .form-field input { min-height: 48px; }
+.auth-card .auth-submit { min-height: 48px; }
 
-  .auth-card {
-    padding: var(--space-5);
-    border-radius: var(--m3-shape-md);
-  }
+.auth-recovery {
+  grid-template-columns: minmax(0, 1fr);
+  background: radial-gradient(ellipse at top, var(--m3-primary-container), transparent 70%), var(--m3-surface-dim);
+}
 
-  .auth-branding {
-    margin-bottom: var(--space-4);
-  }
+.auth-recovery .auth-card {
+  max-width: 480px;
+  padding: clamp(20px, 4vw, 42px);
+  background: var(--m3-surface);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.auth-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: var(--m3-shape-md);
+  color: var(--m3-primary-active);
+  background: var(--m3-primary-soft);
+}
+
+.auth-verification-success .auth-state-icon {
+  color: var(--m3-on-success-container);
+  background: var(--m3-success-container);
+}
+
+@media (max-width: 790px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); }
+  .auth-preview { display: none; }
 }

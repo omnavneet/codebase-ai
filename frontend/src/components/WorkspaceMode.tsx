@@ -29,9 +29,9 @@ const WorkspaceMode: React.FC<WorkspaceModeProps> = ({
         {icon}
       </span>
       <div className="workspace-mode-heading">
-        <h2 className="workspace-mode-title" id="workspace-mode-title">
+        <h1 className="workspace-mode-title" id="workspace-mode-title">
           {title}
-        </h2>
+        </h1>
         <p className="workspace-mode-description">{description}</p>
       </div>
     </header>

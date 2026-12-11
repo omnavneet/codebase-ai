@@ -22,12 +22,12 @@
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--m3-surface);
+  background: var(--m3-surface-dim);
 }
 
 .workspace-mode {
   width: 100%;
-  max-width: 880px;
+  max-width: 980px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-6) var(--space-12);
   display: flex;
@@ -37,21 +37,25 @@
 
 .workspace-mode-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
+  background: linear-gradient(110deg, var(--m3-primary-soft), var(--m3-surface) 76%);
 }
 
 .workspace-mode-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   margin-top: 1px;
   border-radius: var(--m3-shape-sm);
-  background: var(--m3-surface-container);
-  color: var(--m3-on-surface-variant);
+  background: var(--m3-primary-container);
+  color: var(--m3-primary-active);
 }
 
 .workspace-mode-heading {
@@ -59,7 +63,7 @@
 }
 
 .workspace-mode-title {
-  font-size: var(--text-xl);
+  font-size: clamp(1.45rem, 3vw, 2rem);
   font-weight: var(--font-semibold);
   letter-spacing: var(--tracking-display);
   color: var(--m3-on-surface);
@@ -516,3 +520,12 @@
 
 
 
+
+.files-toolbar {
+  padding: 12px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-shape-lg);
+  background: var(--m3-surface);
+}
+
+.files-filter .ui-input { min-height: 44px; }

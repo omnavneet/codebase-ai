@@ -21,7 +21,7 @@ export const WORKSPACE_MODES: Record<Exclude<TabId, 'chat'>, WorkspaceModeMeta> 
   files: {
     title: 'Files',
     description:
-      'Browse the extracted source and read any file without leaving this project.',
+      'Browse the source tree, filter by path, or attach a range of lines to chat.',
     icon: icon(
       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />,
     ),
@@ -29,7 +29,7 @@ export const WORKSPACE_MODES: Record<Exclude<TabId, 'chat'>, WorkspaceModeMeta> 
   search: {
     title: 'Semantic search',
     description:
-      'Find code by what it does rather than by the words it happens to use.',
+      'Describe what the code does to find relevant snippets and open them in context.',
     icon: icon(
       <>
         <circle cx="11" cy="11" r="8" />
@@ -40,7 +40,7 @@ export const WORKSPACE_MODES: Record<Exclude<TabId, 'chat'>, WorkspaceModeMeta> 
   analyze: {
     title: 'Analyze',
     description:
-      'Explain code, debug failures, review a file, or generate docstrings.',
+      'Walk through a file or symbol, or investigate a failure with a stack trace.',
     icon: icon(
       <>
         <circle cx="12" cy="12" r="10" />

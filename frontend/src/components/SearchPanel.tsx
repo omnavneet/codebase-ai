@@ -15,7 +15,7 @@ interface SearchResult {
 
 interface SearchPanelProps {
   projectId: string;
-  onFileClick: (file: { fileId?: string }) => void;
+  onFileClick: (file: { fileId: string; path: string }, highlight: { line: number; end: number }) => void;
 }
 
 /** Starter queries: they teach what "semantic" means without a paragraph. */
@@ -85,19 +85,19 @@ const SearchPanel: React.FC<SearchPanelProps> = ({ projectId, onFileClick }) => 
   };
 
   return (
-    <div className="tool-panel">
+    <div className="tool-panel search-tool">
       <form className="panel-toolbar" onSubmit={handleSubmit} role="search">
-        <div className="panel-field panel-field-grow">
+        <label className="panel-field panel-field-grow">
+          <span className="panel-field-label">Search the codebase semantically</span>
           <input
             className="ui-input"
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Describe what you are looking for…"
-            aria-label="Search the codebase semantically"
             autoComplete="off"
           />
-        </div>
+        </label>
         <button
           type="submit"
           className="ui-btn ui-btn-primary"
@@ -147,7 +147,7 @@ const SearchPanel: React.FC<SearchPanelProps> = ({ projectId, onFileClick }) => 
         />
       ) : (
         <div className="panel-result">
-          <p className="panel-meta">
+          <p className="panel-meta" role="status">
             {results.length} {results.length === 1 ? 'match' : 'matches'} for “{lastQuery}”
           </p>
           {results.map((result, index) => (
@@ -156,7 +156,10 @@ const SearchPanel: React.FC<SearchPanelProps> = ({ projectId, onFileClick }) => 
               key={`${result.fileId}-${index}`}
               className="search-result-card row-enter"
               style={{ '--row-index': Math.min(index, 12) } as React.CSSProperties}
-              onClick={() => onFileClick({ fileId: result.fileId })}
+              onClick={() => onFileClick(
+                { fileId: result.fileId, path: result.filePath },
+                { line: result.startLine, end: result.endLine },
+              )}
               title={`Open ${result.filePath}`}
             >
               <span className="search-result-head">
