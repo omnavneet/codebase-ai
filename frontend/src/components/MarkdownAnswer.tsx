@@ -239,6 +239,7 @@ const MarkdownAnswer: React.FC<MarkdownAnswerProps> = ({
   return (
     <div className={['markdown-body', className].filter(Boolean).join(' ')}>
       <ReactMarkdown
+        disallowedElements={['img']}
         remarkPlugins={[remarkGfm]}
         components={buildComponents(onCitationClick, resolve) as never}
       >

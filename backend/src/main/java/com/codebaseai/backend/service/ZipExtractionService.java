@@ -1,22 +1,25 @@
 package com.codebaseai.backend.service;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 
 import org.springframework.stereotype.Service;
 
 import com.codebaseai.backend.config.AppProperties;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ZipExtractionService {
@@ -73,62 +76,65 @@ public class ZipExtractionService {
         long totalBytes = 0;
         long maxTotalBytes = properties.getUpload().getMaxTotalBytes();
         
-        try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipPath))) {
-            ZipEntry entry;
+        Path destination = destinationDir.toAbsolutePath().normalize();
+        try (ZipFile archive = new ZipFile(zipPath.toFile())) {
+            if (archive.size() == 0) {
+                throw new ZipException("Uploaded ZIP contains no files");
+            }
+            var entries = archive.entries();
             
-            while ((entry = zis.getNextEntry()) != null) {
-                // Check file count limit
-                if (fileCount >= MAX_TOTAL_FILES) {
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                if (++fileCount > MAX_TOTAL_FILES) {
                     throw new ZipLimitExceededException(
                             "The archive contains more than " + MAX_TOTAL_FILES + " files");
                 }
                 
-                // Skip directories
-                if (entry.isDirectory()) {
+                String fileName = entry.getName().replace('\\', '/');
+                if (fileName.startsWith("/") || fileName.contains(":")
+                        || List.of(fileName.split("/")).contains("..")) {
                     continue;
                 }
-                
-                String fileName = entry.getName();
                 if (stripRepositoryRoot) {
                     fileName = fileName.substring(fileName.indexOf('/') + 1);
                 }
-                
-                // Check if should ignore
+
+                Path targetPath;
+                try {
+                    targetPath = destination.resolve(fileName).normalize();
+                } catch (InvalidPathException ex) {
+                    throw new ZipException("ZIP contains an invalid file path");
+                }
+                if (!targetPath.startsWith(destination) || targetPath.equals(destination)) {
+                    continue;
+                }
+                fileName = destination.relativize(targetPath).toString().replace('\\', '/');
                 if (shouldIgnore(fileName)) {
+                    // ZipFile can skip this entry without inflating its contents.
                     continue;
                 }
                 
-                // Fast path only: a ZIP header may under-report the entry size,
-                // and it is -1 for entries written as a stream. The bytes
-                // actually read below are what get enforced.
                 if (entry.getSize() > MAX_FILE_SIZE) {
                     throw new ZipLimitExceededException(
-                        "File exceeds the per-file limit of " + (MAX_FILE_SIZE / (1024 * 1024))
-                            + " MB: " + fileName);
+                        "File exceeds the per-file limit of " + MAX_FILE_SIZE + " bytes: " + fileName);
                 }
-                
-                // Prevent zip slip attack
-                Path destinationDirNormalized = destinationDir.toAbsolutePath().normalize();
-                Path targetPath = destinationDirNormalized.resolve(fileName).normalize();
-                if (!targetPath.startsWith(destinationDirNormalized)) {
-                    log.warn("Skipping file outside destination: {}", fileName);
-                    continue;
+
+                byte[] content;
+                try (var input = archive.getInputStream(entry)) {
+                    content = input.readNBytes((int) MAX_FILE_SIZE + 1);
                 }
-                
-                // Create parent directories
-                Files.createDirectories(targetPath.getParent());
-                
-                // Read at most MAX_FILE_SIZE + 1 bytes: bounding the real byte
-                // count is the only reliable limit, given the header size may be
-                // missing or wrong. The cap also bounds this buffer, so a single
-                // entry can never exhaust memory or disk.
-                byte[] content = zis.readNBytes((int) MAX_FILE_SIZE + 1);
                 if (content.length > MAX_FILE_SIZE) {
                     throw new ZipLimitExceededException(
-                        "File exceeds the per-file limit of " + (MAX_FILE_SIZE / (1024 * 1024))
-                            + " MB: " + fileName);
+                        "File exceeds the per-file limit of " + MAX_FILE_SIZE + " bytes: " + fileName);
                 }
-                Files.write(targetPath, content);
+                CRC32 checksum = new CRC32();
+                checksum.update(content);
+                if (content.length != entry.getSize() || checksum.getValue() != entry.getCrc()) {
+                    throw new ZipException("Invalid ZIP entry size or checksum");
+                }
                 totalBytes += content.length;
 
                 // Per-file limits do not bound the archive as a whole: a small
@@ -140,14 +146,13 @@ public class ZipExtractionService {
                                     + " MB, which exceeds the configured limit");
                 }
 
-                // Add to result
-                extractedFiles.add(new ExtractedFile(
-                    fileName,
-                    targetPath,
-                    content.length
-                ));
-                
-                fileCount++;
+                Files.createDirectories(targetPath.getParent());
+                try {
+                    Files.write(targetPath, content, StandardOpenOption.CREATE_NEW);
+                } catch (FileAlreadyExistsException ex) {
+                    throw new ZipException("ZIP contains conflicting file paths");
+                }
+                extractedFiles.add(new ExtractedFile(fileName, targetPath, content.length));
             }
         }
         
@@ -163,7 +168,7 @@ public class ZipExtractionService {
         }
         
         // Check extensions
-        String lowercase = fileName.toLowerCase();
+        String lowercase = fileName.toLowerCase(Locale.ROOT);
         for (String ext : IGNORED_EXTENSIONS) {
             if (lowercase.endsWith(ext)) {
                 return true;

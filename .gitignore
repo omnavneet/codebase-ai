@@ -4,6 +4,12 @@ backend/src/main/resources/application.properties
 .env.*
 !.env.example
 *.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # ---- Build outputs ----
 target/

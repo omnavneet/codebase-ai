@@ -76,7 +76,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build and type-check frontend
         run: npm run build
@@ -123,6 +123,14 @@ jobs:
 
       - name: Frontend serves the SPA shell
         run: curl -fsS http://localhost:3000/ | grep -qi '<div id="root">'
+
+      - name: Frontend sends security headers
+        run: |
+          headers=$(curl -fsS -D - -o /dev/null http://localhost:3000/auth)
+          grep -qi "^Content-Security-Policy: .*frame-ancestors 'none'" <<< "$headers"
+          grep -qi '^X-Frame-Options: DENY' <<< "$headers"
+          grep -qi '^X-Content-Type-Options: nosniff' <<< "$headers"
+          grep -qi '^Referrer-Policy: no-referrer' <<< "$headers"
 
       - name: Backend /api/health is UP (reached through the nginx /api proxy)
         run: curl -fsS http://localhost:3000/api/health | grep -q '"status":"UP"'

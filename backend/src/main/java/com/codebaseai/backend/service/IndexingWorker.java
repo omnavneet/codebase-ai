@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.zip.ZipFile;
+import java.util.zip.ZipException;
 
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -79,9 +79,6 @@ public class IndexingWorker {
             if (!IndexingJobService.archiveChecksum(new FileSystemResource(stagedZip)).equals(job.getContentHash())) {
                 throw new InvalidUploadException("Uploaded archive checksum does not match its job");
             }
-            try (ZipFile archive = new ZipFile(stagedZip.toFile())) {
-                if (archive.size() == 0) throw new InvalidUploadException("Uploaded ZIP contains no files");
-            }
             requireLease(jobId, workerId, 15);
             extractionDirectory = storageService.generationExtractionDirectory(projectId, generationId);
             List<ZipExtractionService.ExtractedFile> extracted =
@@ -132,9 +129,15 @@ public class IndexingWorker {
             log.info("Stopped job {}: {}", jobId, e.getMessage());
         } catch (Exception e) {
             log.error("Job {} failed: {}", jobId, e.getMessage(), e);
-            boolean permanent = e instanceof InvalidUploadException || e instanceof java.util.zip.ZipException
-                    || e instanceof ZipLimitExceededException;
-            jobStateService.failOwned(projectId, jobId, workerId, "Failed to process upload: " + e.getMessage(), permanent);
+            boolean invalidUpload = e instanceof InvalidUploadException || e instanceof ZipLimitExceededException;
+            boolean malformedZip = e instanceof ZipException;
+            String message = "Failed to process upload. Please try again.";
+            if (invalidUpload) {
+                message = e.getMessage();
+            } else if (malformedZip) {
+                message = "Uploaded ZIP is invalid or corrupted.";
+            }
+            jobStateService.failOwned(projectId, jobId, workerId, message, invalidUpload || malformedZip);
         } finally {
             if (stagedZip != null) storageService.releaseJobUpload(stagedZip);
             if (extractionDirectory != null) storageService.discardGenerationExtraction(extractionDirectory);

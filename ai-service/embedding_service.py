@@ -28,7 +28,7 @@ class EmbeddingService:
         print(f"Loading embedding model: {model_name}")
         self._model = SentenceTransformer(model_name)
         self.model_name = model_name
-        self.embedding_dim = self._model.get_sentence_embedding_dimension()
+        self.embedding_dim = self._model.get_embedding_dimension()
         print("Model loaded successfully")
 
         if self.embedding_dim != EXPECTED_EMBEDDING_DIM:

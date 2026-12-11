@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,6 +29,26 @@ class ZipExtractionServiceTest {
         assertEquals(List.of("src/App.java"), paths(files));
         assertTrue(Files.exists(temp.resolve("import/src/App.java")));
         assertEquals(List.of("sample-commit/src/App.java"), paths(service.extractZip(zip, temp.resolve("upload"))));
+    }
+
+    @Test
+    void normalizesPathsBeforeApplyingIgnoredDirectoryRules(@TempDir Path temp) throws IOException {
+        Path zip = temp.resolve("repository.zip");
+        writeZip(zip, "src\\App.java", "./node_modules/package/index.js", "vendor\\.git\\config");
+        var service = new ZipExtractionService(new AppProperties());
+
+        assertEquals(List.of("src/App.java"), paths(service.extractZip(zip, temp.resolve("upload"))));
+    }
+
+    @Test
+    void rejectsConflictingPathsWithoutOverwritingTheFirstFile(@TempDir Path temp) throws IOException {
+        Path zip = temp.resolve("repository.zip");
+        writeZip(zip, "src/App.java", "src/./App.java");
+        var service = new ZipExtractionService(new AppProperties());
+        Path destination = temp.resolve("upload");
+
+        assertThrows(ZipException.class, () -> service.extractZip(zip, destination));
+        assertEquals("content", Files.readString(destination.resolve("src/App.java")));
     }
 
     @Test

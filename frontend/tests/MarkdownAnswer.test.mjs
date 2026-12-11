@@ -12,6 +12,15 @@ const vite = await createServer({
 after(() => vite.close())
 const { default: MarkdownAnswer } = await vite.ssrLoadModule('/src/components/MarkdownAnswer.tsx')
 
+test('answers preserve links without automatically fetching images', () => {
+  const html = renderToStaticMarkup(createElement(MarkdownAnswer, {
+    content: '![Diagram](https://example.com/diagram.png) [Documentation](https://example.com/docs)',
+    onCitationClick() {},
+  }))
+  assert.doesNotMatch(html, /diagram\.png/)
+  assert.match(html, /href="https:\/\/example\.com\/docs"/)
+})
+
 for (const verifiedCitations of [true, false]) {
   test(`prose ranges use the indexed evidence (verifiedCitations=${verifiedCitations})`, () => {
     const path = 'billing/receipts.py'
