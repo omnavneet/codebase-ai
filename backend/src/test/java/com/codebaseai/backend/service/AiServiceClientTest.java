@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,24 +14,15 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.codebaseai.backend.config.AppProperties;
 import com.codebaseai.backend.config.GlobalExceptionHandler;
 import com.sun.net.httpserver.HttpServer;
 
-/**
- * Guards the Spring wiring of {@link AiServiceClient}.
- *
- * <p>This class once carried BOTH {@code @RequiredArgsConstructor} and an
- * explicit constructor, so Lombok generated a second (AppProperties, WebClient)
- * constructor alongside the explicit (AppProperties) one. Spring saw two
- * constructors, none {@code @Autowired}, and no default - so it failed to
- * instantiate the bean at startup with "No default constructor found". The
- * trivial {@code BackendApplicationTests} does not load the context, so that
- * class of bug is invisible there; these assertions catch it in unit form.
- */
 class AiServiceClientTest {
 
     @ParameterizedTest
@@ -56,6 +49,49 @@ class AiServiceClientTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{}", "{\"embeddings\":[]}", "{\"embeddings\":[null]}", "{\"embeddings\":true}"})
+    void rejectsInvalidEmbeddingResponses(String body) throws Exception {
+        var server = startEmbeddingServer(body);
+        try {
+            var client = clientFor(server);
+            var failure = assertThrows(ResponseStatusException.class,
+                    () -> client.generateEmbeddings(List.of("some code")));
+            assertEquals(HttpStatus.BAD_GATEWAY, failure.getStatusCode());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void decodesEmbeddingValuesAsDoubles() throws Exception {
+        var server = startEmbeddingServer("{\"embeddings\":[[1,0.5]]}");
+        try {
+            assertEquals(List.of(List.of(1.0, 0.5)), clientFor(server).generateEmbeddings(List.of("some code")));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static HttpServer startEmbeddingServer(String body) throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/embed", exchange -> {
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set(HttpHeaders.CONTENT_TYPE, "application/json");
+            exchange.sendResponseHeaders(200, bytes.length == 0 ? -1 : bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
+    private static AiServiceClient clientFor(HttpServer server) {
+        var properties = new AppProperties();
+        properties.getAiService().setUrl("http://127.0.0.1:" + server.getAddress().getPort());
+        return new AiServiceClient(properties);
     }
 
     @Test

@@ -4,9 +4,11 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.codec.DecodingException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
@@ -32,16 +34,9 @@ public class AiServiceClient {
 
     private final WebClient webClient;
 
-    // Explicit constructor (not @RequiredArgsConstructor): the WebClient needs a
-    // configured ExchangeStrategies, and Lombok would otherwise also generate a
-    // second (AppProperties, WebClient) constructor that leaves Spring unable to
-    // pick one ("No default constructor found" at startup).
     public AiServiceClient(AppProperties properties) {
         this.properties = properties;
-        // The framework's default in-memory buffer cap (256 KB) is far too small
-        // for an embeddings batch, so raise it via ExchangeStrategies. Without
-        // this, generateEmbeddings fails with DataBufferLimitException on any
-        // non-trivial upload.
+        // Batched embedding responses can exceed Spring's 256 KB codec buffer limit.
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(configurer -> configurer
                         .defaultCodecs()
@@ -60,41 +55,44 @@ public class AiServiceClient {
         return properties.getAiService().getInternalToken();
     }
 
-    /**
-     * Block on a single-shot AI call with a bounded timeout. Transport failures,
-     * HTTP errors other than rate limits, and timeouts surface as 502,
-     * so a hung AI service can never pin a Tomcat thread forever.
-     */
-    private <T> T block(Mono<T> mono, Duration timeout, String call) {
+    private <T> T requireResponse(Mono<T> response, Duration timeout, String call) {
         try {
-            return mono.block(timeout);
+            return response.blockOptional(timeout)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "The AI service call '" + call + "' returned no response body"));
         } catch (WebClientResponseException.TooManyRequests e) {
             throw e;
-        } catch (WebClientException | IllegalStateException e) {
+        } catch (WebClientException | DecodingException | IllegalStateException e) {
             log.error("AI service call '{}' failed", call, e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The AI service call '" + call + "' failed or timed out", e);
         }
     }
 
+    private record EmbeddingResponse(List<List<Double>> embeddings) {}
+
     public List<List<Double>> generateEmbeddings(List<String> texts) {
         Map<String, Object> request = Map.of("texts", texts);
 
-        Map<String, Object> response = block(
+        EmbeddingResponse response = requireResponse(
                 webClient.post()
                         .uri(baseUrl() + "/embed")
-                    .header("X-Internal-Token", internalToken())
+                        .header("X-Internal-Token", internalToken())
                         .bodyValue(request)
                         .retrieve()
-                        .bodyToMono(Map.class),
+                        .bodyToMono(EmbeddingResponse.class),
                 Duration.ofSeconds(properties.getAiService().getTimeoutSeconds()),
                 "embed");
 
-        return (List<List<Double>>) response.get("embeddings");
+        List<List<Double>> embeddings = response.embeddings();
+        if (embeddings == null || embeddings.size() != texts.size() || embeddings.stream().anyMatch(Objects::isNull)) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The AI service returned invalid embeddings");
+        }
+        return embeddings;
     }
 
     public DirectCallersResponse directCallers(UUID projectId, UUID fileId, UUID declarationId) {
-        return block(webClient.get()
+        return requireResponse(webClient.get()
                         .uri(baseUrl() + "/projects/{projectId}/files/{fileId}/symbols/{declarationId}/callers",
                                 projectId, fileId, declarationId)
                         .header("X-Internal-Token", internalToken())
@@ -114,7 +112,7 @@ public class AiServiceClient {
             request.put("instructions", instructions.trim());
         }
 
-        return block(
+        return requireResponse(
                 webClient.post()
                         .uri(baseUrl() + "/chat")
                     .header("X-Internal-Token", internalToken())
@@ -152,9 +150,7 @@ public class AiServiceClient {
     /**
      * Relay one of the AI service's agent {@code /stream} endpoints as an SSE
      * flux of {@code step}/{@code status} events followed by a terminal
-     * {@code done}/{@code error}. Reuses the same WebFlux path as the chat
-     * stream, so the agent endpoints now stream progress instead of blocking
-     * on a single long POST.
+     * {@code done}/{@code error}.
      *
      * @param path the AI-service path, e.g. {@code /agent/investigate/stream}
      */
@@ -206,12 +202,8 @@ public class AiServiceClient {
         return callAgent("/agent/debug", request);
     }
 
-    /**
-     * Call an agent endpoint. Agent runs take multiple LLM round-trips,
-     * so this uses a generous timeout.
-     */
     private Map<String, Object> callAgent(String path, Map<String, Object> request) {
-        return block(
+        return requireResponse(
                 webClient.post()
                         .uri(baseUrl() + path)
                     .header("X-Internal-Token", internalToken())
