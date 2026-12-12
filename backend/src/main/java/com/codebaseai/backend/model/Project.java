@@ -48,6 +48,8 @@ public class Project {
 
     @Column(name = "published_commit_sha", length = 40)
     private String publishedCommitSha;
+    @Column(name = "github_repository", length = 140)
+    private String githubRepository;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

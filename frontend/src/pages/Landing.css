@@ -34,8 +34,8 @@
 .landing-band {
   display: grid;
   align-items: center;
-  min-height: 76svh;
-  padding-block: clamp(58px, 9vw, 120px);
+  min-height: 0;
+  padding-block: clamp(56px, 7vw, 100px);
 }
 
 .landing-split {
@@ -63,7 +63,7 @@
 }
 
 .landing-hero {
-  min-height: 84svh;
+  min-height: min(76svh, 740px);
   background: linear-gradient(155deg, var(--m3-surface) 34%, var(--m3-primary-soft));
 }
 
@@ -76,14 +76,36 @@
 .landing-example {
   position: relative;
   isolation: isolate;
-  padding: clamp(14px, 3vw, 42px);
-  background-color: var(--m3-primary-soft);
+  padding: 16% 6%;
+  background-color: transparent;
   background-image: radial-gradient(var(--m3-border-strong) 1px, transparent 1px);
   background-size: 15px 15px;
   border-radius: var(--m3-shape-xl);
 }
 
+.landing-branches {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  stroke: var(--m3-primary);
+  stroke-width: 2;
+  opacity: .55;
+}
+.landing-branches path:first-child { opacity: .2; stroke-width: 1; }
+.landing-branches circle { fill: var(--m3-surface); }
 .landing-example .source-example { color: var(--hero-ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-page) { scroll-behavior: smooth; }
+  .landing-branches path:nth-child(2) {
+    stroke-dasharray: 1600;
+    animation: traceBranch 1.25s var(--m3-ease-out) both;
+  }
+  .demo-source { animation: fadeSlideUp 220ms var(--m3-ease-out) both; }
+}
+@keyframes traceBranch { from { stroke-dashoffset: 1600; } }
 
 .landing-workflow h2 { margin-bottom: 36px; }
 .workflow-steps {

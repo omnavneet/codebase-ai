@@ -291,6 +291,19 @@ public class ProjectService {
         return project;
     }
 
+    public GitHubPublisher.Source publishingSource(UUID projectId, UUID fileId, UUID userId) {
+        Project project = getOwnedProject(projectId, userId);
+        ProjectFile file = projectFileRepository.findById(fileId)
+                .filter(f -> projectId.equals(f.getProjectId()) && f.getGenerationId() != null
+                        && f.getGenerationId().equals(project.getActiveGenerationId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Open a file from the current index."));
+        if (project.getGithubRepository() == null || project.getPublishedCommitSha() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Import the project from GitHub first.");
+        }
+        return new GitHubPublisher.Source(project.getGithubRepository(), project.getPublishedCommitSha(),
+                file.getPath(), readFile(file));
+    }
+
     public Map<String, String> getFileContent(UUID projectId, UUID fileId, UUID userId) {
         getOwnedProject(projectId, userId);
 
@@ -521,7 +534,8 @@ public class ProjectService {
                 latestJob != null ? latestJob.getId() : null,
                 latestJob != null ? latestJob.getProgressPercent() : null,
                 latestJob != null ? latestJob.getStatus() : null,
-                project.getPublishedCommitSha()
+                project.getPublishedCommitSha(),
+                project.getGithubRepository()
         );
     }
 

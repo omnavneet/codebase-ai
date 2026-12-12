@@ -92,13 +92,13 @@ public class IndexingJobService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only ZIP files are allowed");
         }
 
-        return enqueue(project, file.getResource(), null);
+        return enqueue(project, file.getResource(), null, null);
     }
 
     @Transactional
     public IndexingJob enqueueGitHubArchive(UUID projectId, UUID userId, GitHubArchiveService.Archive archive)
             throws IOException {
-        return enqueue(lockOwnedProject(projectId, userId), new FileSystemResource(archive.path()), archive.commitSha());
+        return enqueue(lockOwnedProject(projectId, userId), new FileSystemResource(archive.path()), archive.commitSha(), archive.repository());
     }
 
     private Project lockOwnedProject(UUID projectId, UUID userId) {
@@ -110,7 +110,7 @@ public class IndexingJobService {
         return project;
     }
 
-    private IndexingJob enqueue(Project project, Resource archive, String commitSha) throws IOException {
+    private IndexingJob enqueue(Project project, Resource archive, String commitSha, String repository) throws IOException {
         UUID projectId = project.getId();
         String contentHash = archiveChecksum(archive);
 
@@ -119,7 +119,7 @@ public class IndexingJobService {
         Optional<IndexingJob> existingJob = indexingJobRepository.findFirstByProjectIdOrderByCreatedAtDesc(projectId)
                 .filter(job -> commitSha == null
                         ? job.getCommitSha() == null && contentHash.equals(job.getContentHash())
-                        : commitSha.equals(job.getCommitSha()))
+                        : commitSha.equals(job.getCommitSha()) && java.util.Objects.equals(repository, job.getGithubRepository()))
                 .filter(job -> IndexingJob.READY.equals(job.getStatus()) || job.getUploadId() != null)
                 .filter(job -> List.of(IndexingJob.QUEUED, IndexingJob.PROCESSING, IndexingJob.READY)
                         .contains(job.getStatus()));
@@ -153,6 +153,7 @@ public class IndexingJobService {
         job.setProjectId(projectId);
         job.setContentHash(contentHash);
         job.setCommitSha(commitSha);
+        job.setGithubRepository(repository);
         job.setUploadId(uploadId);
         job.setStatus(IndexingJob.QUEUED);
         job.setProgressPercent(0);

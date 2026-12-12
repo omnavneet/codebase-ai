@@ -7,7 +7,8 @@
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  background: var(--m3-surface);
+  background: color-mix(in srgb, var(--m3-surface) 92%, transparent);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--m3-outline-variant);
 }
 
@@ -45,6 +46,11 @@
 }
 
 .brand-mark svg { width: 20px; height: 20px; }
+.brand-mark, .auth-branding .auth-logo-icon {
+  background: linear-gradient(140deg, #7068f1, var(--m3-primary-active));
+  box-shadow: inset 0 1px 1px #ffffff52, 0 3px 8px #302c991f;
+  border-radius: 10px;
+}
 .app-header-nav { margin-inline-end: auto; }
 
 .app-header-nav a {
@@ -146,6 +152,34 @@
 }
 
 .source-example-tab span { color: var(--hero-action); }
+.source-example-tab small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  color: #89efcf;
+  font-size: 0.75rem;
+}
+.source-example-code b { font-weight: 500; color: #d8abff; }
+.source-example-code i { font-style: normal; color: #89efcf; }
+.source-example-answer code {
+  display: inline-block;
+  padding: 3px 8px;
+  background: var(--hero-glass);
+  border-radius: var(--m3-shape-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .source-example-code div:nth-child(2) {
+    animation: citeLine 560ms 350ms ease-out backwards;
+  }
+  .source-example-answer { animation: fadeSlideUp 340ms 580ms var(--m3-ease-out) backwards; }
+  .app-content > :first-child, .chat-source-pane {
+    animation: fadeSlideUp 240ms var(--m3-ease-out) backwards;
+  }
+}
+@keyframes citeLine {
+  from { background: transparent; box-shadow: inset 0 0 transparent; }
+}
 .source-example-code {
   display: grid;
   gap: 4px;

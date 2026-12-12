@@ -19,6 +19,7 @@ interface Project {
   latestJobId?: string | null;
   latestJobStatus?: 'queued' | 'processing' | 'ready' | 'error' | 'cancelled' | null;
   indexingProgressPercent?: number | null;
+  githubRepository?: string | null;
   publishedCommitSha?: string | null;
   createdAt: string;
   updatedAt?: string;
@@ -378,7 +379,10 @@ const DashboardPage: React.FC = () => {
                     {project.publishedCommitSha && (
                       <details className="project-commit" onClick={event => event.stopPropagation()}>
                         <summary>Published <code>{project.publishedCommitSha.slice(0, 7)}</code></summary>
-                        <code>{project.publishedCommitSha}</code>
+                        {project.githubRepository ? <a target="_blank" rel="noreferrer"
+                          href={`https://github.com/${project.githubRepository}/commit/${project.publishedCommitSha}`}>
+                          {project.githubRepository} · View commit
+                        </a> : <code>{project.publishedCommitSha}</code>}
                       </details>
                     )}
                     <span

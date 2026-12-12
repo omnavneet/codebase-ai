@@ -69,6 +69,8 @@ public class IndexingJob {
 
     @Column(name = "commit_sha", length = 40)
     private String commitSha;
+    @Column(name = "github_repository", length = 140)
+    private String githubRepository;
 
     @Column(name = "upload_id")
     private UUID uploadId;

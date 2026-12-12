@@ -484,3 +484,41 @@
     animation: none;
   }
 }
+.github-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  animation: fadeSlideUp 200ms var(--m3-ease-out) both;
+}
+.github-review > * { flex: none; min-width: 0; }
+.github-review label { display: grid; gap: 6px; font-weight: 600; }
+.github-review a { color: var(--m3-primary); text-decoration: underline; }
+.github-review p { color: var(--m3-on-surface-variant); }
+.github-review [role="alert"] { color: var(--m3-error); }
+.github-review pre, .github-review textarea {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--m3-shape-sm);
+  border: 1px solid var(--m3-outline-variant);
+  font: 0.8125rem/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+.github-review pre {
+  max-height: 32vh;
+  overflow: auto;
+  background: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+}
+.github-review textarea {
+  resize: vertical;
+  background: var(--m3-success-container);
+  color: var(--m3-on-success-container);
+}

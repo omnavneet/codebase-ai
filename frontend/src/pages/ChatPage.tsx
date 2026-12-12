@@ -75,6 +75,8 @@ const ChatPage: React.FC = () => {
 
   const [projectInfo, setProjectInfo] = useState<{
     id: string
+    githubRepository?: string
+    publishedCommitSha?: string
     name?: string
     status?: string
     error?: string
@@ -244,9 +246,9 @@ const ChatPage: React.FC = () => {
   useEffect(() => {
     if (!projectId) return
     const request = new AbortController()
-    apiClient.get<{ name: string; status: string }>(`/projects/${projectId}`, { signal: request.signal })
+    apiClient.get<{ name: string; status: string; githubRepository?: string; publishedCommitSha?: string }>(`/projects/${projectId}`, { signal: request.signal })
       .then(({ data }) => {
-        if (!request.signal.aborted) setProjectInfo({ id: projectId, name: data.name, status: data.status })
+        if (!request.signal.aborted) setProjectInfo({ ...data, id: projectId })
       })
       .catch(error => {
         if (!request.signal.aborted) {
@@ -694,6 +696,13 @@ const ChatPage: React.FC = () => {
 
       <FilePreview
         file={selectedFile}
+        destination={selectedFile && currentProject?.githubRepository && currentProject.publishedCommitSha ? {
+          projectId: currentProject.id,
+          fileId: selectedFile.fileId,
+          repository: currentProject.githubRepository,
+          commit: currentProject.publishedCommitSha,
+          answer: [...chat.messages].reverse().find(m => m.role === "assistant" && !m.stopped)?.content ?? "",
+        } : undefined}
         projectId={projectId}
         inline={!isCompact}
         loading={fileLoading}

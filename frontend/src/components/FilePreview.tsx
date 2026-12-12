@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import GitHubReview, { type Destination } from './GitHubReview';
 import Dialog from './Dialog';
 import FileCallers from './FileCallers';
 import { CopyButton } from './PanelKit';
@@ -7,6 +8,7 @@ import './Modal.css';
 interface FilePreviewProps {
   file: { fileId: string; path: string; content: string } | null;
   projectId?: string;
+  destination?: Destination;
   /**
    * True while the content request is in flight. The panel opens immediately
    * with the path it already knows and a skeleton, so clicking a file always
@@ -44,12 +46,14 @@ const splitSourceLines = (content: string) => {
   return lines;
 };
 
-export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach }: {
+export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach, destination }: {
+  destination?: Destination;
   content: string;
   highlightLine?: number;
   highlightEnd?: number;
   onAttach?: FilePreviewProps['onAttach'];
 }) {
+  const [review, setReview] = useState(false);
   const contentLines = useMemo(() => splitSourceLines(content), [content]);
   const codeRef = useRef<HTMLPreElement>(null);
   const requestedEnd = highlightEnd ?? highlightLine ?? 0;
@@ -68,6 +72,11 @@ export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach
     const target = codeRef.current?.querySelector<HTMLElement>(`[data-line="${focusStart}"]`);
     target?.scrollIntoView({ block: 'center' });
   }, [focusStart, content]);
+
+  if (review && destination) {
+    return <GitHubReview target={destination} source={content} start={Number(start)} end={Number(end)}
+      close={() => setReview(false)} />;
+  }
 
   return (
     <>
@@ -88,6 +97,8 @@ export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach
           <button type="submit" className="ui-btn ui-btn-neutral ui-btn-sm" disabled={!validSelection}>
             Attach to chat
           </button>
+          {destination && <button type="button" className="ui-btn ui-btn-primary ui-btn-sm"
+            disabled={!validSelection} onClick={() => setReview(true)}>Review GitHub edit</button>}
         </form>
       )}
       <pre className={`file-preview-code${onAttach ? ' file-preview-numbered' : ''}`} ref={codeRef} tabIndex={0}>
@@ -111,6 +122,7 @@ export function FilePreviewCode({ content, highlightLine, highlightEnd, onAttach
 const FilePreview: React.FC<FilePreviewProps> = ({
   file,
   projectId,
+  destination,
   loading = false,
   error = "",
   onRetry,
@@ -202,7 +214,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
         </div>
       ) : (
         <FilePreviewCode key={file.fileId} content={file.content} highlightLine={highlightLine}
-          highlightEnd={highlightEnd} onAttach={onAttach} />
+          highlightEnd={highlightEnd} onAttach={onAttach} destination={destination} />
       )}
     </>
   );

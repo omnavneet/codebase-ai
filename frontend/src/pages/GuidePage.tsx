@@ -6,6 +6,7 @@ import './Guide.css';
 const steps = [
   ['Import a codebase', 'From Projects, select New project. Upload a ZIP or enter a public GitHub repository URL. You can watch indexing progress and return when the project is ready.'],
   ['Start with a question', 'Open the project and ask what a component does or how a request moves through the app. Use Deep investigate to trace a question across several files.'],
+  ['Review a GitHub edit', 'Ask for replacement code in a fenced block. Open the current GitHub file, select its line range and choose Review GitHub edit. Insert a suggestion or type a replacement, then approve a new branch and draft PR. Older imports need a fresh GitHub import.'],
   ['Check the evidence', 'Select a citation to read the referenced lines. If the index has changed, use Compare versions to see the original source beside the compared version.'],
 ];
 

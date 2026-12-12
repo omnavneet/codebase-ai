@@ -23,4 +23,5 @@ public class ProjectResponse {
     /** Latest job state, independent of whether a previous index is usable. */
     private String latestJobStatus;
     private String publishedCommitSha;
+    private String githubRepository;
 }

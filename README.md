@@ -22,6 +22,25 @@ PostgreSQL + pgvector. Browse the extracted files, search them semantically,
 and ask questions in a chat that answers with `file:line` citations. An agent
 mode ("Deep investigate") can search, read and follow dependencies on its own.
 
+## Review a GitHub change
+
+Import a public repository where you have push access. Imports made before
+migration V23 need a fresh import because the original repository was not stored.
+Ask Chat or Deep investigate for replacement lines in a fenced code block.
+Open the file, set the line range, and select **Review GitHub edit**. Choose
+a suggestion from the latest answer or write your own replacement.
+
+Review the before and after text, supply a title, and enter a fine-grained
+GitHub token scoped to this repository with Contents and Pull requests read
+and write permissions. Use HTTPS or localhost. Keep tokens out of chat and
+exclude the `X-GitHub-Token` header from proxy and application logs. The app
+does not store the token. Revoke it on GitHub after use.
+
+Approval publishes one existing text file (up to 100,000 characters) on a
+new branch and requests a draft PR. Workflow files are excluded. The default
+branch must still match the imported commit. If GitHub cannot confirm the PR,
+check the reported branch and open PRs before retrying. The app never merges.
+
 ## Architecture
 
 ```mermaid

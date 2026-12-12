@@ -50,7 +50,9 @@ public class GitHubArchiveService {
         this.timeout = timeout;
     }
 
-    public record Archive(String commitSha, Path path) implements AutoCloseable {
+    public record Archive(String commitSha, Path path, String repository) implements AutoCloseable {
+        public Archive(String commitSha, Path path) { this(commitSha, path, null); }
+
         @Override
         public void close() throws IOException {
             Files.deleteIfExists(path);
@@ -78,7 +80,7 @@ public class GitHubArchiveService {
                     .filter(sha -> COMMIT.matcher(sha).matches())
                     .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                             "GitHub did not return a valid commit SHA")))
-                    .flatMap(sha -> writeArchive(repository, sha, channel).thenReturn(new Archive(sha, path)))
+                    .flatMap(sha -> writeArchive(repository, sha, channel).thenReturn(new Archive(sha, path, repository)))
                     .timeout(timeout, Mono.error(new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
                             "GitHub import timed out")))
                     .onErrorMap(WebClientException.class, e -> new ResponseStatusException(

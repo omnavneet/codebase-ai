@@ -69,7 +69,7 @@ function LandingDemo() {
             <p role="status">{sample.answer}</p>
             <a className="demo-citation" href="#demo-source">{sample.file}:{sample.line}</a>
           </figcaption>
-          <div className="demo-source" id="demo-source" tabIndex={-1} role="region" aria-label={`Source at ${sample.file}, line ${sample.line}`}>
+          <div key={sample.file} className="demo-source" id="demo-source" tabIndex={-1} role="region" aria-label={`Source at ${sample.file}, line ${sample.line}`}>
             <div className="demo-source-path">{sample.file}</div>
             {sample.code.map((line, index) => (
               <div className={index === 1 ? 'demo-line demo-line-cited' : 'demo-line'} key={line}>
@@ -131,10 +131,10 @@ function LandingComparison() {
     <section className="landing-band landing-comparison" aria-labelledby="comparison-title">
       <div className="landing-container landing-split">
         <div className="landing-copy">
-          <h2 id="comparison-title">Your code changes. Your citations keep their context.</h2>
-          <p>Re-index a project as it evolves. Open the original cited lines or compare them with the published version to see what changed.</p>
+          <h2 id="comparison-title">From a cited line to a draft PR.</h2>
+          <p>Select lines in an imported GitHub file and review a replacement from chat. You approve the commit before it goes to a new branch.</p>
         </div>
-        <figure className="comparison-window" aria-label="Example of a cited version compared with the published version">
+        <figure className="comparison-window" aria-label="Example of a cited version compared with a proposed edit">
           <figcaption>src/routes.ts</figcaption>
           <div className="comparison-versions">
             <div>
@@ -142,7 +142,7 @@ function LandingComparison() {
               <code><span aria-hidden="true">−</span><del>router.get('/projects', listProjects);</del></code>
             </div>
             <div>
-              <h3>Published version</h3>
+              <h3>Proposed edit</h3>
               <code><span aria-hidden="true">+</span><ins>router.get('/projects', listVisibleProjects);</ins></code>
             </div>
           </div>
@@ -174,13 +174,21 @@ export default function LandingPage() {
           <div className="landing-container landing-split">
             <div className="landing-copy">
               <h1 className="app-title" id="landing-title">Ask your codebase.</h1>
-              <p>Import a repository, ask how it works, and follow answers to the exact lines of code.</p>
+              <p>Trace an answer to the exact lines of code. Review a suggested edit and open a draft pull request on GitHub.</p>
               <div className="landing-actions">
                 <Link className="ui-btn ui-btn-primary" to="/auth?mode=register">Create account</Link>
                 <a className="ui-btn ui-btn-neutral" href="#try-it">Try the demo</a>
               </div>
             </div>
-            <div className="landing-example"><SourceExample /></div>
+            <div className="landing-example">
+              <svg className="landing-branches" viewBox="0 0 560 430" fill="none" aria-hidden="true">
+                <path d="M48 0v430M512 0v430M0 60h560M0 370h560"/>
+                <path d="M0 108h87c48 0 42-68 94-68h269c40 0 62 22 62 62v221c0 40-22 67-62 67H178c-48 0-49-52-93-52H0"/>
+                <circle cx="220" cy="40" r="7"/><circle cx="396" cy="40" r="7"/>
+                <circle cx="326" cy="390" r="7"/><circle cx="183" cy="390" r="7"/>
+              </svg>
+              <SourceExample />
+            </div>
           </div>
         </section>
         <LandingWorkflow />

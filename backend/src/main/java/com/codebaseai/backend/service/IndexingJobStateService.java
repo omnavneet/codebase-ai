@@ -136,6 +136,7 @@ public class IndexingJobStateService {
         }
         project.setActiveGenerationId(generationId);
         project.setPublishedCommitSha(job.getCommitSha());
+        project.setGithubRepository(job.getGithubRepository());
         projectRepository.recordPublishedGeneration(projectId, generationId);
         project.setFileCount(fileCount);
         project.setTotalSizeBytes(totalSize);

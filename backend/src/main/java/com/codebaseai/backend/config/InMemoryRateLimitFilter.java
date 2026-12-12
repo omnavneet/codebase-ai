@@ -44,7 +44,7 @@ public class InMemoryRateLimitFilter extends OncePerRequestFilter {
      * opening more projects or conversations does not multiply the quota.
      */
     private enum Bucket {
-        AUTH(AUTH_LIMIT), CHAT(AI_LIMIT), AGENT(AI_LIMIT), SEARCH(AI_LIMIT);
+        GITHUB(5), AUTH(AUTH_LIMIT), CHAT(AI_LIMIT), AGENT(AI_LIMIT), SEARCH(AI_LIMIT);
 
         final int limit;
 
@@ -79,6 +79,9 @@ public class InMemoryRateLimitFilter extends OncePerRequestFilter {
 
     private Bucket bucketFor(HttpServletRequest request) {
         String path = request.getRequestURI();
+        if (path.matches("/api/projects/[^/]+/(import/github|github/drafts)")) {
+            return Bucket.GITHUB;
+        }
         if (AUTH_PATHS.contains(path)) {
             return Bucket.AUTH;
         }
