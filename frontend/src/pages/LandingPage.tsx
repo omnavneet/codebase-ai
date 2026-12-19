@@ -1,7 +1,38 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import SourceExample from '../components/SourceExample';
+import FlowDiagram from '../components/FlowDiagram';
+import type { FlowGraph } from '../components/flowGraph';
 import './Landing.css';
+
+const exampleGraph: FlowGraph = {
+  partial: false,
+  nodes: [
+    {
+      id: 0, name: 'ProjectList', layer: 'Web', path: 'src/ProjectList.tsx', fileId: 'list',
+      startLine: 8, endLine: 20, inputs: 'limit: number', output: 'JSX.Element', route: null,
+      calls: [{ target: 1, label: 'GET /projects', line: 11 }],
+    },
+    {
+      id: 1, name: 'listProjects', layer: 'API', path: 'src/routes.ts', fileId: 'routes',
+      startLine: 15, endLine: 21, inputs: 'request, response', output: 'Project[]', route: 'GET /projects',
+      calls: [{ target: 2, label: 'findProjects()', line: 17 }],
+    },
+    {
+      id: 2, name: 'findProjects', layer: 'Backend', path: 'src/projects/query.ts', fileId: 'query',
+      startLine: 26, endLine: 30, inputs: 'input: PageOptions', output: 'Promise<Project[]>', route: null, calls: [],
+    },
+    {
+      id: 3, name: 'getProject', layer: 'API', path: 'src/projects/handler.ts', fileId: 'handler',
+      startLine: 40, endLine: 44, inputs: 'request, response', output: 'Project or 404', route: 'GET /projects/:id',
+      calls: [{ target: 4, label: 'findProject()', line: 41 }],
+    },
+    {
+      id: 4, name: 'findProject', layer: 'Backend', path: 'src/projects/query.ts', fileId: 'query',
+      startLine: 32, endLine: 36, inputs: 'id: string', output: 'Promise<Project | null>', route: null, calls: [],
+    },
+  ],
+};
 
 const sampleQuestions = [
   {
@@ -165,6 +196,7 @@ export default function LandingPage() {
           Codebase AI
         </div>
         <nav className="landing-nav" aria-label="Main navigation">
+          <a className="ui-btn ui-btn-ghost" href="#flows">Flows</a>
           <a className="ui-btn ui-btn-ghost" href="#how-it-works">How it works</a>
           <Link className="ui-btn ui-btn-ghost" to="/auth?mode=login">Sign in</Link>
         </nav>
@@ -174,10 +206,10 @@ export default function LandingPage() {
           <div className="landing-container landing-split">
             <div className="landing-copy">
               <h1 className="app-title" id="landing-title">Ask your codebase.</h1>
-              <p>Trace an answer to the exact lines of code. Review a suggested edit and open a draft pull request on GitHub.</p>
+              <p>Import a ZIP or a public GitHub repo. Follow requests across files, check answers against the source and review edits before opening a draft pull request.</p>
               <div className="landing-actions">
                 <Link className="ui-btn ui-btn-primary" to="/auth?mode=register">Create account</Link>
-                <a className="ui-btn ui-btn-neutral" href="#try-it">Try the demo</a>
+                <a className="ui-btn ui-btn-neutral" href="#flows">Explore a sample flow</a>
               </div>
             </div>
             <div className="landing-example">
@@ -189,6 +221,21 @@ export default function LandingPage() {
               </svg>
               <SourceExample />
             </div>
+          </div>
+        </section>
+        <section className="landing-band" id="flows" aria-labelledby="flows-title">
+          <div className="landing-container landing-split">
+            <div className="landing-copy">
+              <h2 id="flows-title">Where does this request go?</h2>
+              <p>Follow a project list from the screen to the API and down to the query. Switch flows to see how a single project is fetched.</p>
+              <ul className="landing-flow-details">
+                <li><strong>Read each handoff</strong>See the arguments, return type or expression, and source line together.</li>
+                <li><strong>Follow a branch</strong>When a function calls several others, choose which one to inspect.</li>
+                <li><strong>Check the source</strong>In your workspace, open a step to verify the inferred path against your code.</li>
+              </ul>
+              <a className="ui-btn ui-btn-neutral" href="#try-it">Try a sample question</a>
+            </div>
+            <FlowDiagram graph={exampleGraph} />
           </div>
         </section>
         <LandingWorkflow />

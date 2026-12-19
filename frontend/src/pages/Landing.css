@@ -388,3 +388,21 @@
   .landing-nav .ui-btn { padding-inline: 8px; }
   .landing-nav { gap: 2px; }
 }
+
+.landing-flow-details {
+  list-style: none;
+  padding: 0;
+  max-width: 44ch;
+  margin-bottom: 28px;
+  color: var(--m3-on-surface-variant);
+  line-height: 1.6;
+}
+
+.landing-flow-details li {
+  padding: 14px 0 14px 18px;
+  border-inline-start: 2px solid var(--m3-primary-container);
+}
+
+.landing-flow-details strong { display: block; color: var(--m3-on-surface); }
+.landing-flow-details li:first-child { border-color: var(--m3-primary); }
+.landing-band:target { scroll-margin-top: 12px; }
