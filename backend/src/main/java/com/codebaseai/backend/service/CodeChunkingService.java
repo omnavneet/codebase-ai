@@ -103,7 +103,7 @@ public class CodeChunkingService {
         return new IndexedFile(chunks, parsed.symbols(), parsed.references(), parsed.language());
     }
 
-    private LanguageScanner scannerFor(Language language) {
+    static LanguageScanner scannerFor(Language language) {
         return switch (language) {
             case JAVA, JAVASCRIPT, TYPESCRIPT, TSX, GO -> new BraceScanner(language);
             case PYTHON -> new PythonScanner();
