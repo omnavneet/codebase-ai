@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import SourceExample from '../components/SourceExample';
 import FlowDiagram from '../components/FlowDiagram';
 import type { FlowGraph } from '../components/flowGraph';
 import './Landing.css';
@@ -10,7 +9,7 @@ const exampleGraph: FlowGraph = {
   nodes: [
     {
       id: 0, name: 'ProjectList', layer: 'Web', path: 'src/ProjectList.tsx', fileId: 'list',
-      startLine: 8, endLine: 20, inputs: 'limit: number', output: 'JSX.Element', route: null,
+      startLine: 8, endLine: 20, inputs: '{ limit }: ListProps', output: 'JSX.Element', route: null,
       calls: [{ target: 1, label: 'GET /projects', line: 11 }],
     },
     {
@@ -30,6 +29,11 @@ const exampleGraph: FlowGraph = {
     {
       id: 4, name: 'findProject', layer: 'Backend', path: 'src/projects/query.ts', fileId: 'query',
       startLine: 32, endLine: 36, inputs: 'id: string', output: 'Promise<Project | null>', route: null, calls: [],
+    },
+    {
+      id: 5, name: 'ProjectDetail', layer: 'Web', path: 'src/ProjectDetail.tsx', fileId: 'detail',
+      startLine: 6, endLine: 23, inputs: '{ id }: ProjectProps', output: 'JSX.Element', route: null,
+      calls: [{ target: 3, label: 'GET /projects/:id', line: 10 }],
     },
   ],
 };
@@ -81,8 +85,8 @@ function LandingDemo() {
     <section className="landing-band landing-demo" id="try-it" aria-labelledby="demo-title">
       <div className="landing-container landing-split">
         <div className="landing-copy">
-          <h2 id="demo-title">Ask the questions you’d ask a teammate.</h2>
-          <p>Try a question from this sample repository and see how a citation leads back to the code.</p>
+          <h2 id="demo-title">Check the answer in the code.</h2>
+          <p>Pick a question about the project list, then follow the citation to the line that answers it.</p>
           <fieldset className="demo-choices">
             <legend className="sr-only">Choose a sample question</legend>
             {sampleQuestions.map((item, index) => (
@@ -119,37 +123,19 @@ function LandingWorkflow() {
   return (
     <section className="landing-band landing-workflow" id="how-it-works" aria-labelledby="workflow-title">
       <div className="landing-container">
-        <h2 id="workflow-title">From repository to first answer.</h2>
+        <h2 id="workflow-title">Explore your first repository</h2>
         <ol className="workflow-steps">
           <li>
-            <div className="workflow-visual workflow-import" aria-hidden="true">
-              <span className="workflow-file">ZIP</span>
-              <span className="workflow-import-link">public GitHub repo</span>
-            </div>
-            <div className="workflow-description">
-              <h3>Import your code</h3>
-              <p>Upload a ZIP or paste a public GitHub repository URL.</p>
-            </div>
+            <h3>Import the code</h3>
+            <p>Upload a ZIP or paste a public GitHub URL. Track indexing progress on the Projects page.</p>
           </li>
           <li>
-            <div className="workflow-visual workflow-index" aria-hidden="true">
-              <div><span className="ui-dot" /> Source indexed</div>
-              <div className="workflow-tree"><span>src/</span><span>routes.ts</span><span>projects/</span></div>
-            </div>
-            <div className="workflow-description">
-              <h3>Wait for the index</h3>
-              <p>Follow indexing progress from Projects and open your repo when it’s ready.</p>
-            </div>
+            <h3>Trace a request</h3>
+            <p>Open Flows and choose a route. Follow each call or switch branches to see what happens next.</p>
           </li>
           <li>
-            <div className="workflow-visual workflow-ask" aria-hidden="true">
-              <span>Where is the project list?</span>
-              <code>routes.ts:13</code>
-            </div>
-            <div className="workflow-description">
-              <h3>Ask and verify</h3>
-              <p>Ask how the code works, then open a citation to see the lines behind it.</p>
-            </div>
+            <h3>Verify the details</h3>
+            <p>Open the source at any step. Select a range of lines to ask a follow-up question in chat.</p>
           </li>
         </ol>
       </div>
@@ -163,7 +149,7 @@ function LandingComparison() {
       <div className="landing-container landing-split">
         <div className="landing-copy">
           <h2 id="comparison-title">From a cited line to a draft PR.</h2>
-          <p>Select lines in an imported GitHub file and review a replacement from chat. You approve the commit before it goes to a new branch.</p>
+          <p>With push access to an imported GitHub repository, you can review a suggested edit alongside the original lines. Approve the change to create a branch and a draft pull request.</p>
         </div>
         <figure className="comparison-window" aria-label="Example of a cited version compared with a proposed edit">
           <figcaption>src/routes.ts</figcaption>
@@ -196,8 +182,8 @@ export default function LandingPage() {
           Codebase AI
         </div>
         <nav className="landing-nav" aria-label="Main navigation">
-          <a className="ui-btn ui-btn-ghost" href="#flows">Flows</a>
-          <a className="ui-btn ui-btn-ghost" href="#how-it-works">How it works</a>
+          <a className="ui-btn ui-btn-ghost" href="#try-it">Try a question</a>
+          <a className="ui-btn ui-btn-ghost" href="#flows">Sample flow</a>
           <Link className="ui-btn ui-btn-ghost" to="/auth?mode=login">Sign in</Link>
         </nav>
       </header>
@@ -205,37 +191,16 @@ export default function LandingPage() {
         <section className="landing-band landing-hero" aria-labelledby="landing-title">
           <div className="landing-container landing-split">
             <div className="landing-copy">
-              <h1 className="app-title" id="landing-title">Ask your codebase.</h1>
-              <p>Import a ZIP or a public GitHub repo. Follow requests across files, check answers against the source and review edits before opening a draft pull request.</p>
+              <h1 className="app-title" id="landing-title">See where a request goes.</h1>
+              <p>Trace a call from a React component to the API and database query. Ask Codebase AI how it works and open the exact lines behind the answer.</p>
               <div className="landing-actions">
                 <Link className="ui-btn ui-btn-primary" to="/auth?mode=register">Create account</Link>
-                <a className="ui-btn ui-btn-neutral" href="#flows">Explore a sample flow</a>
+                <a className="ui-btn ui-btn-neutral" href="#how-it-works">How it works</a>
               </div>
             </div>
-            <div className="landing-example">
-              <svg className="landing-branches" viewBox="0 0 560 430" fill="none" aria-hidden="true">
-                <path d="M48 0v430M512 0v430M0 60h560M0 370h560"/>
-                <path d="M0 108h87c48 0 42-68 94-68h269c40 0 62 22 62 62v221c0 40-22 67-62 67H178c-48 0-49-52-93-52H0"/>
-                <circle cx="220" cy="40" r="7"/><circle cx="396" cy="40" r="7"/>
-                <circle cx="326" cy="390" r="7"/><circle cx="183" cy="390" r="7"/>
-              </svg>
-              <SourceExample />
-            </div>
-          </div>
-        </section>
-        <section className="landing-band" id="flows" aria-labelledby="flows-title">
-          <div className="landing-container landing-split">
-            <div className="landing-copy">
-              <h2 id="flows-title">Where does this request go?</h2>
-              <p>Follow a project list from the screen to the API and down to the query. Switch flows to see how a single project is fetched.</p>
-              <ul className="landing-flow-details">
-                <li><strong>Read each handoff</strong>See the arguments, return type or expression, and source line together.</li>
-                <li><strong>Follow a branch</strong>When a function calls several others, choose which one to inspect.</li>
-                <li><strong>Check the source</strong>In your workspace, open a step to verify the inferred path against your code.</li>
-              </ul>
-              <a className="ui-btn ui-btn-neutral" href="#try-it">Try a sample question</a>
-            </div>
-            <FlowDiagram graph={exampleGraph} />
+            <section id="flows" aria-label="Interactive sample project">
+              <FlowDiagram graph={exampleGraph} />
+            </section>
           </div>
         </section>
         <LandingWorkflow />

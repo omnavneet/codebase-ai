@@ -3,6 +3,7 @@ import { after, test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import { MemoryRouter } from 'react-router-dom'
 
 const vite = await createServer({
   configFile: false,
@@ -34,4 +35,22 @@ test('renders an explanation instead of an empty picker', () => {
   const html = diagram([])
   assert.match(html, /No connected calls/)
   assert.doesNotMatch(html, /<select/)
+})
+
+test('the landing page starts with an interactive, connected request and working section links', async () => {
+  const { default: LandingPage } = await vite.ssrLoadModule('/src/pages/LandingPage.tsx')
+  const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LandingPage)))
+  assert.match(html, /Sample flow.*ProjectList.*GET \/projects.*listProjects.*findProjects/)
+  assert.match(html, /<details[^>]*open="".*request, response/)
+  assert.doesNotMatch(html, /Open source at/)
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(html.includes(`id="${id}"`), `Missing section ${id}`)
+  }
+})
+
+test('a recursive call stops on the repeated step without showing a false return path', () => {
+  const html = diagram([{ id: 0, name: 'recur', path: 'loop.py', startLine: 2,
+    calls: [{ target: 0, line: 3, label: 'recur()' }] }])
+  assert.match(html, /Calls step 1 again/)
+  assert.doesNotMatch(html, /Return path/)
 })

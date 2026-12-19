@@ -63,144 +63,62 @@
 }
 
 .landing-hero {
-  min-height: min(76svh, 740px);
-  background: linear-gradient(155deg, var(--m3-surface) 34%, var(--m3-primary-soft));
+  min-height: min(78svh, 760px);
+  padding-block: clamp(36px, 5vw, 76px);
 }
 
 .landing-hero .app-title {
-  max-width: 12ch;
-  font-size: clamp(2.75rem, 7vw, 6.25rem);
-  text-wrap: wrap;
+  font-size: clamp(2.65rem, 5.7vw, 5rem);
+  max-width: 13ch;
+  text-wrap: balance;
 }
 
-.landing-example {
-  position: relative;
-  isolation: isolate;
-  padding: 16% 6%;
-  background-color: transparent;
-  background-image: radial-gradient(var(--m3-border-strong) 1px, transparent 1px);
-  background-size: 15px 15px;
-  border-radius: var(--m3-shape-xl);
-}
-
-.landing-branches {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  stroke: var(--m3-primary);
-  stroke-width: 2;
-  opacity: .55;
-}
-.landing-branches path:first-child { opacity: .2; stroke-width: 1; }
-.landing-branches circle { fill: var(--m3-surface); }
-.landing-example .source-example { color: var(--hero-ink); }
+.landing-hero #flows { min-width: 0; }
+.landing-actions .ui-btn { white-space: normal; height: auto; padding-block: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing-page) { scroll-behavior: smooth; }
-  .landing-branches path:nth-child(2) {
-    stroke-dasharray: 1600;
-    animation: traceBranch 1.25s var(--m3-ease-out) both;
-  }
   .demo-source { animation: fadeSlideUp 220ms var(--m3-ease-out) both; }
 }
-@keyframes traceBranch { from { stroke-dashoffset: 1600; } }
 
-.landing-workflow h2 { margin-bottom: 36px; }
+.landing-workflow { border-top: 1px solid var(--m3-outline-variant); }
+.landing-workflow h2 { margin-bottom: 32px; max-width: 24ch; }
 .workflow-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2.2vw, 28px);
   padding: 0;
   list-style: none;
   counter-reset: workflow;
 }
 
 .workflow-steps li {
-  min-width: 0;
-  counter-increment: workflow;
-}
-
-.workflow-visual {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  min-height: 164px;
-  padding: 42px 18px 18px;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-lg);
-  background: var(--m3-surface-dim);
+  counter-increment: workflow;
+  padding-inline-end: clamp(16px, 3vw, 44px);
 }
 
-.workflow-visual::before {
-  position: absolute;
-  inset: 12px auto auto 16px;
-  color: var(--m3-on-surface-variant);
-  content: counter(workflow, decimal-leading-zero);
-  font: 600 0.75rem var(--font-mono);
-}
-
-.workflow-file {
-  display: inline-grid;
+.workflow-steps li::before {
+  content: counter(workflow);
+  display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--m3-primary);
-  border-radius: var(--m3-shape-md);
-  background: var(--m3-primary-soft);
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
+  border-radius: 50%;
   color: var(--m3-primary-active);
-  font: 700 0.8125rem var(--font-mono);
-}
-
-.workflow-import { align-items: center; }
-.workflow-import-link,
-.workflow-tree {
-  color: var(--m3-on-surface-variant);
-  font: 0.8125rem var(--font-mono);
-}
-
-.workflow-index > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--m3-on-success-container);
+  background: var(--m3-primary-soft);
   font-weight: 700;
 }
 
-.workflow-tree {
-  display: grid;
-  gap: 4px;
-  padding-inline-start: 8px;
-  border-inline-start: 2px solid var(--m3-outline-variant);
+.workflow-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 16px 12px auto 44px;
+  border-top: 2px solid var(--m3-primary-container);
 }
 
-.workflow-tree span:not(:first-child) { padding-inline-start: 12px; }
-.workflow-ask span {
-  align-self: flex-end;
-  padding: 9px 14px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--m3-primary-container);
-  color: var(--m3-on-primary-container);
-  font-weight: 650;
-}
-
-.workflow-ask code {
-  align-self: flex-start;
-  padding: 5px 9px;
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: var(--m3-shape-sm);
-  background: var(--m3-surface);
-  color: var(--m3-primary-active);
-  font: 0.8125rem var(--font-mono);
-}
-
-.workflow-description { padding: 16px 2px 0; }
-.workflow-description h3 { font-size: 1.125rem; }
-.workflow-description p {
+.workflow-steps h3 { font-size: 1.125rem; }
+.workflow-steps p {
   margin-top: 6px;
   color: var(--m3-on-surface-variant);
   line-height: 1.6;
@@ -349,7 +267,7 @@
 }
 
 .landing-cta {
-  min-height: 62svh;
+  min-height: 320px;
   background: var(--hero-surface);
   color: var(--hero-ink);
   text-align: center;
@@ -379,30 +297,19 @@
     grid-row: auto;
   }
 
-  .workflow-steps { gap: 28px; }
-  .workflow-visual { min-height: 130px; }
+  .workflow-steps li { padding: 0 0 28px 48px; }
+  .workflow-steps li:last-child { padding-bottom: 0; }
+  .workflow-steps li::before { position: absolute; left: 0; }
+  .workflow-steps li:not(:last-child)::after {
+    inset: 40px auto 8px 15px;
+    border: 0;
+    border-left: 2px solid var(--m3-primary-container);
+  }
 }
 
-@media (max-width: 460px) {
-  .landing-header { padding-block: 8px; }
-  .landing-nav .ui-btn { padding-inline: 8px; }
-  .landing-nav { gap: 2px; }
+@media (max-width: 540px) {
+  .landing-header { padding-block: 12px; }
+  .landing-nav { width: 100%; justify-content: space-between; }
+  .landing-nav .ui-btn { padding-inline: 4px; }
+  .landing-hero .app-title { font-size: clamp(2.3rem, 10vw, 3.25rem); }
 }
-
-.landing-flow-details {
-  list-style: none;
-  padding: 0;
-  max-width: 44ch;
-  margin-bottom: 28px;
-  color: var(--m3-on-surface-variant);
-  line-height: 1.6;
-}
-
-.landing-flow-details li {
-  padding: 14px 0 14px 18px;
-  border-inline-start: 2px solid var(--m3-primary-container);
-}
-
-.landing-flow-details strong { display: block; color: var(--m3-on-surface); }
-.landing-flow-details li:first-child { border-color: var(--m3-primary); }
-.landing-band:target { scroll-margin-top: 12px; }
