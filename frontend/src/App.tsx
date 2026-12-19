@@ -4,12 +4,14 @@ import { ToastProvider } from './context/ToastContext';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import DashboardPage from './pages/DashboardPage';
-import ChatPage from './pages/ChatPage';
+import { lazy, Suspense } from 'react';
 import SettingsPage from './pages/SettingsPage';
 import GuidePage from './pages/GuidePage';
 import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
 import TopProgressBar from './components/TopProgressBar';
+
+const ChatPage = lazy(() => import('./pages/ChatPage'));
 
 /**
  * Shown while the session is being restored. It mirrors the dashboard shell
@@ -91,7 +93,9 @@ function App() {
               path="/projects/:projectId/:tab?"
               element={
                 <ProtectedRoute>
-                  <ChatPage />
+                  <Suspense fallback={<SessionSkeleton />}>
+                    <ChatPage />
+                  </Suspense>
                 </ProtectedRoute>
               }
             />
