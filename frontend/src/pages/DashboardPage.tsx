@@ -422,6 +422,14 @@ const DashboardPage: React.FC = () => {
                         </span>
                       </>
                     )}
+                    {project.status === 'ready' && (
+                      <Link className="ui-btn ui-btn-ghost ui-btn-sm"
+                        to={`/projects/${project.id}/flows`}
+                        aria-label={`Explore flows in ${project.name}`}
+                        onClick={event => event.stopPropagation()}>
+                        Explore flows
+                      </Link>
+                    )}
                     {!isIndexing && (
                       <button type="button" className="ui-btn ui-btn-neutral ui-btn-sm"
                         onClick={event => {

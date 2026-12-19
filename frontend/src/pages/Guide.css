@@ -31,7 +31,7 @@
 .guide-steps { display: grid; gap: 12px; padding-inline-start: 32px; }
 .guide-steps li { padding: 0 0 16px 8px; border-bottom: 1px solid var(--m3-outline-variant); }
 .guide-steps li::marker { color: var(--m3-primary); font: 700 1rem var(--font-mono); }
-.guide-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.guide-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .guide-tools article { padding: 16px; }
 .guide-tools .workspace-mode-icon { margin-bottom: 12px; }
 .guide-detail { border-bottom: 1px solid var(--m3-outline-variant); }

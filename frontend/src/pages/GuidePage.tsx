@@ -11,7 +11,7 @@ const steps = [
 ];
 
 const shortcuts = [
-  ['1–4', 'Switch between Chat, Files, Search, and Analyze'],
+  ['1–5', 'Switch between Chat, Files, Search, Analyze, and Flows'],
   ['Ctrl / ⌘ + K', 'Open semantic search'],
   ['/', 'Focus the chat composer'],
   ['Esc', 'Close the active dialog, popover, or drawer'],
@@ -47,7 +47,7 @@ export default function GuidePage() {
             <section id="tools">
               <h2>Workspace tools</h2>
               <div className="guide-tools">
-                {(['files', 'search', 'analyze'] as const).map(mode => {
+                {(['files', 'search', 'analyze', 'flows'] as const).map(mode => {
                   const { title, icon, description } = WORKSPACE_MODES[mode];
                   return (
                     <article key={mode} className="ui-card">
