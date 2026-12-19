@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import FlowDiagram from '../../components/FlowDiagram'
-import type { FlowGraph, FlowNode } from '../../components/flowGraph'
+import { isFlowGraph, type FlowGraph, type FlowNode } from '../../components/flowGraph'
 import apiClient from '../../services/apiClient'
 import { getApiErrorMessage } from '../../utils/apiError'
 
@@ -16,9 +16,14 @@ export default function FlowsMode({ projectId, onSource }: Props) {
 
   useEffect(() => {
     const request = new AbortController()
-    apiClient.get<FlowGraph>(`/projects/${projectId}/flows`, { signal: request.signal })
+    apiClient.get<unknown>(`/projects/${projectId}/flows`, { signal: request.signal })
       .then(({ data }) => {
-        if (!request.signal.aborted) setGraph(data)
+        if (request.signal.aborted) return
+        if (!isFlowGraph(data)) {
+          setError('The project map is incomplete. Retry to load a fresh copy.')
+          return
+        }
+        setGraph(data)
       })
       .catch(reason => {
         if (!request.signal.aborted) setError(getApiErrorMessage(reason, 'Could not load project flows.'))
@@ -36,7 +41,7 @@ export default function FlowsMode({ projectId, onSource }: Props) {
   return (
     <>
       <FlowDiagram graph={graph} onSource={onSource} />
-      <p className="flow-note">Links are inferred from names and HTTP paths. Dynamic calls and ambiguous matches may be missing. Returns show a declared type or a sample return expression. Open a file to verify the code.</p>
+      <p className="flow-note">Flows use names and HTTP paths from the published source. Dynamic or ambiguous calls may be missing. Returns show a declared type or one return expression.</p>
     </>
   )
 }

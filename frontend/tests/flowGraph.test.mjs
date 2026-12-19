@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { flowGroups, traceFlow } from '../src/components/flowGraph.ts'
+import { flowGroups, isFlowGraph, traceFlow } from '../src/components/flowGraph.ts'
 
 const nodes = [
   { id: 0, calls: [{ target: 1 }, { target: 2 }] },
@@ -27,4 +27,14 @@ test('follows the selected branch without connecting siblings', () => {
 test('handles a self call and an empty graph', () => {
   assert.equal(traceFlow([{ id: 0, calls: [{ target: 0 }] }], 0, []).loop, 1)
   assert.deepEqual(traceFlow([], undefined, []).steps, [])
+})
+
+test('allows complete flow data and rejects stale or broken source references', () => {
+  const node = { id: 0, name: 'read', path: 'items.ts', fileId: 'f', startLine: 2, endLine: 5,
+    layer: 'Web', inputs: '', output: null, route: null, calls: [] }
+  assert.ok(isFlowGraph({ nodes: [node], partial: false }))
+  assert.ok(!isFlowGraph('<html>'))
+  assert.ok(!isFlowGraph({ partial: true, nodes: [{ ...node, id: 1 }] }))
+  assert.ok(!isFlowGraph({ partial: true, nodes: [{ ...node, endLine: 1 }] }))
+  assert.ok(!isFlowGraph({ partial: true, nodes: [{ ...node, calls: [{ target: 1, line: 3, label: 'missing' }] }] }))
 })

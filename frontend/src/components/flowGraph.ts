@@ -23,6 +23,23 @@ export interface FlowGraph {
   partial: boolean
 }
 
+// Edges use array offsets. Reject a stale or malformed response before rendering
+// so a missing step cannot open the wrong source file or crash the workspace.
+export function isFlowGraph(value: unknown): value is FlowGraph {
+  if (!value || typeof value !== 'object' || !('nodes' in value) || !Array.isArray(value.nodes)) return false
+  if (!('partial' in value) || typeof value.partial !== 'boolean') return false
+  const nodes = value.nodes
+  return nodes.every((node, index) =>
+    node?.id === index && typeof node.name === 'string' && typeof node.path === 'string' &&
+    typeof node.fileId === 'string' && typeof node.layer === 'string' &&
+    [node.inputs, node.output, node.route].every(field => field === null || typeof field === 'string') &&
+    Number.isInteger(node.startLine) && node.startLine > 0 &&
+    Number.isInteger(node.endLine) && node.endLine >= node.startLine &&
+    Array.isArray(node.calls) && node.calls.every((edge: FlowEdge) =>
+      Number.isInteger(edge?.target) && edge.target >= 0 && edge.target < nodes.length &&
+      typeof edge.label === 'string' && Number.isInteger(edge.line)))
+}
+
 export function flowGroups(nodes: FlowNode[]) {
   const requests: FlowNode[] = []
   const handlers: FlowNode[] = []
