@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { WORKSPACE_MODES } from "./workspaceModes"
 import type { TabId } from "./types"
 
 interface ChatHeaderProps {
@@ -25,7 +26,7 @@ const PROJECT_STATUS_LABELS: Record<string, string> = {
 
 /** The shortcuts the workspace answers to, in the order they are listed. */
 const SHORTCUTS: { keys: string; label: string }[] = [
-  { keys: "1 – 4", label: "Switch to Chat / Files / Search / Analyze" },
+  { keys: "1 – 5", label: "Switch to Chat / Files / Search / Analyze / Flows" },
   { keys: "/", label: "Focus the chat input" },
   { keys: "Esc", label: "Close the open modal, popover or drawer" },
 ]
@@ -150,6 +151,14 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
             <line x1="12" y1="17" x2="12.01" y2="17"></line>
           </svg>
           <span>Analyze</span>
+        </Link>
+        <Link
+          to={`/projects/${projectId}/flows`}
+          className={`nav-pill ${activeTab === "flows" ? "active" : ""}`}
+          aria-current={activeTab === "flows" ? "page" : undefined}
+        >
+          {WORKSPACE_MODES.flows.icon}
+          <span>Flows</span>
         </Link>
       </nav>
 

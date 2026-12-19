@@ -48,7 +48,7 @@ export interface Message {
   stopped?: boolean
 }
 
-export type TabId = "chat" | "files" | "search" | "analyze"
+export type TabId = "chat" | "files" | "search" | "analyze" | "flows"
 
 export type AnalyzeSubMode = "explain" | "debug"
 

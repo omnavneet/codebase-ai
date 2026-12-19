@@ -6,6 +6,7 @@ const TAB_KEYS = new Map<string, TabId>([
   ["2", "files"],
   ["3", "search"],
   ["4", "analyze"],
+  ["5", "flows"],
 ])
 
 /**
@@ -16,7 +17,7 @@ const TAB_KEYS = new Map<string, TabId>([
 const isTextControl = (element: Element | null): boolean => {
   if (!element) return false
   const tag = element.tagName.toLowerCase()
-  if (tag === "input" || tag === "textarea") return true
+  if (tag === "input" || tag === "textarea" || tag === "select") return true
   const editable = element.closest("[contenteditable]")
   return editable !== null && editable.getAttribute("contenteditable") !== "false"
 }
@@ -35,7 +36,7 @@ export interface UseKeyboardShortcutsOptions {
 /**
  * Workspace keyboard shortcuts — plain DOM, no library.
  *
- *   1 – 4  switch to Chat / Files / Search / Analyze
+ *   1 – 5  switch to Chat / Files / Search / Analyze / Flows
  *   /      focus the chat input (switching to Chat first when needed)
  *   Esc    close the open modal, popover or drawer
  *

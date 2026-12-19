@@ -106,6 +106,9 @@ const ChatEmptyState: React.FC<ChatEmptyStateProps> = ({
 
       <div className="empty-features-strip">
         <span className="features-label">Go to</span>
+        <button type="button" className="feature-chip" onClick={() => onNavigate("flows")}>
+          Explore flows
+        </button>
         {onStartUploadTour && (
           <button type="button" className="feature-chip upload-tour-launch" aria-disabled={uploadTourLoading} onClick={onStartUploadTour}>
             {uploadTourLoading ? "Loading tour…" : "Tour the upload workflow"}

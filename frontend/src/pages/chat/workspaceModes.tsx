@@ -37,6 +37,11 @@ export const WORKSPACE_MODES: Record<Exclude<TabId, 'chat'>, WorkspaceModeMeta> 
       </>,
     ),
   },
+  flows: {
+    title: 'Project flows',
+    description: 'Follow a path inferred from source. Choose a branch to trace the next call, or open any step in the code.',
+    icon: icon(<path d="M4 3h6v6H4zM14 15h6v6h-6zM7 9v6a3 3 0 0 0 3 3h4M14 6h3v5m-3-3 3 3 3-3" />),
+  },
   analyze: {
     title: 'Analyze',
     description:

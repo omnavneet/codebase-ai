@@ -17,6 +17,7 @@ import UploadTourControls from "./chat/UploadTourControls"
 import ChatComposer from "./chat/ChatComposer"
 import MessageList from "./chat/MessageList"
 import AnswerStyleEditor from "./chat/AnswerStyleEditor"
+import FlowsMode from "./chat/FlowsMode"
 import FilesMode from "./chat/FilesMode"
 import AnalyzeMode from "./chat/AnalyzeMode"
 import { WORKSPACE_MODES } from "./chat/workspaceModes"
@@ -40,6 +41,7 @@ const TAB_SEGMENTS: Record<TabId, string> = {
   files: "files",
   search: "search",
   analyze: "analyze",
+  flows: "flows",
 }
 
 const TAB_IDS = Object.keys(TAB_SEGMENTS) as TabId[]
@@ -663,6 +665,9 @@ const ChatPage: React.FC = () => {
               )}
               {activeTab === "search" && (
                 <SearchPanel projectId={projectId} onFileClick={openFile} />
+              )}
+              {activeTab === "flows" && (
+                <FlowsMode key={projectId} projectId={projectId} onSource={openFile} />
               )}
               {activeTab === "analyze" && (
                 <AnalyzeMode
