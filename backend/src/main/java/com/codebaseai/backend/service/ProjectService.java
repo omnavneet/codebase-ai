@@ -256,6 +256,15 @@ public class ProjectService {
         return (List<Map<String, Object>>) root.get("children");
     }
 
+    public ProjectFlows.Graph getFlows(UUID projectId, UUID userId) {
+        UUID generation = getOwnedProject(projectId, userId).getActiveGenerationId();
+        if (generation == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Wait for the first index to finish, then retry.");
+        }
+        return ProjectFlows.build(projectFileRepository.findByProjectIdAndGenerationId(projectId, generation),
+                this::readFile);
+    }
+
     public UploadTourResponse getUploadTour(UUID projectId, UUID userId) {
         Project project = getOwnedProject(projectId, userId);
         UUID generationId = project.getActiveGenerationId();

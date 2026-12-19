@@ -31,6 +31,7 @@ import com.codebaseai.backend.dto.ProjectSettingsResponse;
 import com.codebaseai.backend.dto.UploadTourResponse;
 import com.codebaseai.backend.model.IndexingJob;
 import com.codebaseai.backend.service.IndexingJobService;
+import com.codebaseai.backend.service.ProjectFlows;
 import com.codebaseai.backend.service.ProjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -106,6 +107,11 @@ public class ProjectController {
             @PathVariable UUID projectId, @Valid @RequestBody GitHubImportRequest request) throws IOException {
         IndexingJob job = projectService.importGitHub(projectId, getCurrentUserId(), request.url());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(IndexingJobResponse.from(job));
+    }
+
+    @GetMapping("/{projectId}/flows")
+    public ResponseEntity<ProjectFlows.Graph> getFlows(@PathVariable UUID projectId) {
+        return ResponseEntity.ok(projectService.getFlows(projectId, getCurrentUserId()));
     }
 
     @GetMapping("/{projectId}/upload-tour")
