@@ -32,6 +32,8 @@ public final class ProjectFlows {
             "\\b(fetch|\\w+\\.(get|post|put|delete|patch))\\s*(?:<[^;()]*>)?\\s*\\(\\s*[\"'\u0060](/[^\"'\u0060\\s]*)[\"'\u0060]");
     private static final Pattern EXPRESS = Pattern.compile(
             "^(?:app|router)\\.(get|post|put|delete|patch)\\(\\s*[\"'](/[^\"']*)[\"']\\s*,\\s*(\\w+)\\s*\\)");
+    private static final Pattern SINGLE_ARGUMENT = Pattern.compile(
+            "^(?:export\\s+)?(?:const|let|var)\\s+\\w+\\s*=\\s*(?:async\\s+)?([\\w$]+)\\s*=>");
     private static final Pattern FETCH_METHOD = Pattern.compile("\\bmethod\\s*:\\s*['\"]([A-Za-z]+)['\"]");
     private static final Pattern PARAM = Pattern.compile("\\$?\\{[^}]+}|:[\\w]+|<[^>]+>");
     private static final Pattern RETURN = Pattern.compile("^\\s*return\\s+(.+)");
@@ -107,6 +109,8 @@ public final class ProjectFlows {
             int open = head.indexOf('(', Math.max(0, head.indexOf(symbol.name())));
             int close = closingParen(head, open);
             String inputs = close < 0 ? null : head.substring(open + 1, close).replaceAll("\\s+", " ").strip();
+            var single = SINGLE_ARGUMENT.matcher(head);
+            if (web && single.find()) inputs = single.group(1);
             String output = output(language, symbol, head, close, lines);
             Node node = new Node(nodes.size(), file.getId(), file.getPath(), start, symbol.endLine(),
                     name, layer, inputs, output, route, new ArrayList<>());
@@ -147,11 +151,14 @@ public final class ProjectFlows {
                     continue;
                 }
                 if (text.startsWith("router.") || text.startsWith("app.")) continue;
-                var request = REQUEST.matcher(SourceLines.contentOf(lines, line, Math.min(line + 4, lines.size())).stripLeading());
+                String snippet = SourceLines.contentOf(lines, line, Math.min(line + 4, lines.size())).stripLeading();
+                var request = REQUEST.matcher(snippet);
                 if (!request.find() || request.start() >= text.length()) continue;
                 String verb = request.group(2);
                 if (verb == null) {
-                    var method = FETCH_METHOD.matcher(SourceLines.contentOf(lines, line, Math.min(line + 4, lines.size())));
+                    // A later fetch in the lookahead window can use a different verb.
+                    int end = closingParen(snippet, snippet.indexOf('(', request.start()));
+                    var method = FETCH_METHOD.matcher(snippet).region(request.end(), end < request.end() ? snippet.length() : end);
                     verb = method.find() ? method.group(1) : "GET";
                 }
                 String route = verb.toUpperCase(Locale.ROOT) + " " + request.group(3).split("[?#]", 2)[0];
@@ -219,6 +226,12 @@ public final class ProjectFlows {
         if (language == Language.JAVA && head.contains(symbol.name() + "(")) {
             String prefix = head.substring(0, head.indexOf(symbol.name() + "(")).strip();
             if (!prefix.isEmpty()) return prefix.replaceFirst("^(?:(?:public|private|protected|static|final|synchronized)\\s+)+", "");
+        }
+        if (symbol.startLine() == symbol.endLine() && (SINGLE_ARGUMENT.matcher(head).find()
+                || (close >= 0 && head.substring(close + 1).stripLeading().startsWith("=>")))) {
+            int arrow = SINGLE_ARGUMENT.matcher(head).find() ? head.indexOf("=>") : head.indexOf("=>", close);
+            String body = head.substring(arrow + 2).strip().replaceFirst(";$", "");
+            if (!body.isEmpty() && !body.startsWith("{") && body.length() <= 160) return body;
         }
         if (close >= 0) {
             String tail = head.substring(close + 1).split("[{\\n]", 2)[0].strip();

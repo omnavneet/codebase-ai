@@ -76,6 +76,29 @@ class ProjectFlowsTest {
     }
 
     @Test
+    void keepsAdjacentFetchMethodsAndArrowArgumentsSeparate() {
+        var files = Map.of(file("api.py"), """
+                @app.get("/items/{id}")
+                def read_item(id):
+                    return id
+
+                @app.post("/items/{id}")
+                def save_item(id):
+                    return id
+                """, file("client.ts"), """
+                const read = id => fetch(`/items/${id}?expand=true`);
+                const save = (id) => fetch(`/items/${id}`, {
+                    method: "POST"
+                });
+                """);
+        var nodes = ProjectFlows.build(List.copyOf(files.keySet()), files::get).nodes();
+        assertThat(nodes.get(2).inputs()).isEqualTo("id");
+        assertThat(nodes.get(2).output()).isEqualTo("fetch(`/items/${id}?expand=true`)");
+        assertThat(nodes.get(2).calls()).containsExactly(new ProjectFlows.Edge(0, 1, "GET /items/{id}"));
+        assertThat(nodes.get(3).calls()).containsExactly(new ProjectFlows.Edge(1, 2, "POST /items/{id}"));
+    }
+
+    @Test
     void separatesPythonDecoratorsFromArgumentsAndCalls() {
         var graph = ProjectFlows.build(List.of(file("items.py")), ignored -> """
                 @app.get("/items/{id}")
